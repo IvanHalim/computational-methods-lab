@@ -1,0 +1,86 @@
+[
+  [
+    "00_start_here.ipynb",
+    "Build, inspect, experiment, verify"
+  ],
+  [
+    "01_numerical_foundations.ipynb",
+    "Numerical foundations"
+  ],
+  [
+    "02_linear_algebra.ipynb",
+    "Linear algebra and decompositions"
+  ],
+  [
+    "03_calculus_and_dynamics.ipynb",
+    "Calculus, differential equations, and diffusion"
+  ],
+  [
+    "04_statistics.ipynb",
+    "Statistics, estimation, and resampling"
+  ],
+  [
+    "05_optimization.ipynb",
+    "Optimization and convergence"
+  ],
+  [
+    "06_discrete_methods.ipynb",
+    "Graphs, dynamic programming, and combinatorial search"
+  ],
+  [
+    "07_stochastic_simulation.ipynb",
+    "Monte Carlo and stochastic simulation"
+  ],
+  [
+    "08_bayesian_inference.ipynb",
+    "Bayesian inference and sampling"
+  ],
+  [
+    "09_supervised_learning.ipynb",
+    "Supervised learning and fair evaluation"
+  ],
+  [
+    "10_unsupervised_learning.ipynb",
+    "Representation, clustering, and density"
+  ],
+  [
+    "11_kernels_and_gaussian_processes.ipynb",
+    "Kernels, uncertainty, and Bayesian optimization"
+  ],
+  [
+    "12_time_series_and_signals.ipynb",
+    "Signals, forecasting, and filtering"
+  ],
+  [
+    "13_decision_making.ipynb",
+    "Bandits, planning, and reinforcement learning"
+  ],
+  [
+    "14_neural_computation.ipynb",
+    "Automatic differentiation and neural computation"
+  ],
+  [
+    "15_case_tracking.ipynb",
+    "Case study: tracking from noisy measurements"
+  ],
+  [
+    "16_case_parameter_estimation.ipynb",
+    "Case study: infer a physical parameter"
+  ],
+  [
+    "17_case_resource_allocation.ipynb",
+    "Case study: allocate a limited resource"
+  ],
+  [
+    "18_case_classifier_evaluation.ipynb",
+    "Case study: investigate an unreliable classifier"
+  ],
+  [
+    "19_case_queue_capacity.ipynb",
+    "Case study: service capacity under uncertainty"
+  ],
+  [
+    "20_case_bandit_decisions.ipynb",
+    "Case study: learning which action to choose"
+  ]
+]

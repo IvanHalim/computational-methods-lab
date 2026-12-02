@@ -1,0 +1,7 @@
+{
+  "version": "0.1.0",
+  "import_from_wheel_site_packages": true,
+  "all_modules_imported": 16,
+  "tracking_rmse": 0.606759052922313,
+  "minimal_dependencies_only": true
+}

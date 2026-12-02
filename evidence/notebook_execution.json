@@ -1,0 +1,162 @@
+{
+  "started_utc": "2026-12-02T03:48:23.134300+00:00",
+  "python": "3.12.16",
+  "versions": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "nbclient": "0.11.0"
+  },
+  "engine": "process",
+  "transport": null,
+  "isolation": "fresh Python process with IPython",
+  "notebooks": [
+    {
+      "name": "00_start_here.ipynb",
+      "status": "passed",
+      "code_cells": 4,
+      "error_outputs": 0,
+      "seconds": 2.774
+    },
+    {
+      "name": "01_numerical_foundations.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.19
+    },
+    {
+      "name": "02_linear_algebra.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 1.952
+    },
+    {
+      "name": "03_calculus_and_dynamics.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.163
+    },
+    {
+      "name": "04_statistics.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.505
+    },
+    {
+      "name": "05_optimization.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.13
+    },
+    {
+      "name": "06_discrete_methods.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.086
+    },
+    {
+      "name": "07_stochastic_simulation.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.078
+    },
+    {
+      "name": "08_bayesian_inference.ipynb",
+      "status": "passed",
+      "code_cells": 6,
+      "error_outputs": 0,
+      "seconds": 2.745
+    },
+    {
+      "name": "09_supervised_learning.ipynb",
+      "status": "passed",
+      "code_cells": 6,
+      "error_outputs": 0,
+      "seconds": 3.256
+    },
+    {
+      "name": "10_unsupervised_learning.ipynb",
+      "status": "passed",
+      "code_cells": 6,
+      "error_outputs": 0,
+      "seconds": 3.376
+    },
+    {
+      "name": "11_kernels_and_gaussian_processes.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.953
+    },
+    {
+      "name": "12_time_series_and_signals.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 1.786
+    },
+    {
+      "name": "13_decision_making.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.38
+    },
+    {
+      "name": "14_neural_computation.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 3.148
+    },
+    {
+      "name": "15_case_tracking.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.399
+    },
+    {
+      "name": "16_case_parameter_estimation.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 3.01
+    },
+    {
+      "name": "17_case_resource_allocation.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.657
+    },
+    {
+      "name": "18_case_classifier_evaluation.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 3.301
+    },
+    {
+      "name": "19_case_queue_capacity.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.807
+    },
+    {
+      "name": "20_case_bandit_decisions.ipynb",
+      "status": "passed",
+      "code_cells": 5,
+      "error_outputs": 0,
+      "seconds": 2.99
+    }
+  ]
+}

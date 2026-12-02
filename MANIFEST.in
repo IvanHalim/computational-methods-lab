@@ -1,0 +1,8 @@
+include README.md LICENSE THIRD_PARTY_NOTICES.md CONTRIBUTING.md requirements-tested.txt VALIDATION_REPORT.md
+recursive-include docs *.md *.json
+recursive-include notebooks *.ipynb
+recursive-include scripts *.py
+recursive-include tests *.py
+recursive-include book *
+recursive-include evidence *.json *.txt *.xml
+global-exclude __pycache__ *.py[cod]

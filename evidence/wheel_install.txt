@@ -1,0 +1,13 @@
+Processing ./dist/computational_methods_lab-0.1.0-py3-none-any.whl
+Collecting numpy<3,>=1.26 (from computational-methods-lab==0.1.0)
+  Using cached numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+Collecting scipy<2,>=1.12 (from computational-methods-lab==0.1.0)
+  Using cached scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+Using cached numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)
+Using cached scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+Installing collected packages: numpy, scipy, computational-methods-lab
+
+Successfully installed computational-methods-lab-0.1.0 numpy-2.5.5 scipy-1.18.1
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: /workspace/scratch/a0809a347582/.cml-wheel-venv/bin/python -m pip install --upgrade pip

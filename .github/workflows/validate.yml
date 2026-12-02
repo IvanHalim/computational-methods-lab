@@ -1,0 +1,22 @@
+name: Validate computational lab
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -e ".[learn,dev]"
+      - run: python -m pytest
+      - run: python -m ruff check src tests scripts
+      - run: python scripts/execute_notebooks.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook-evidence-${{ matrix.python-version }}
+          path: artifacts/
