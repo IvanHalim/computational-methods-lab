@@ -15,3 +15,5 @@ The source package and original teaching text use the root MIT license.
 
 No source code or prose was copied from the Numerical Recipes books or the
 previous numerical-recipes repository.
+
+The release ZIP and source distribution include the TeX/SVG bundle and assistive MathML component used by this reading edition, with their original license. The full development checkout also retains the previously vendored alternate MathJax components.

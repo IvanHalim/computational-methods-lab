@@ -33,8 +33,8 @@ def gaussian_elimination(A, b):
     return x
 
 
-def modified_gram_schmidt(A):
-    """Thin QR for full-column-rank matrices (one pass, no reorthogonalization)."""
+def modified_gram_schmidt(A, *, reorthogonalize=False):
+    """Thin QR. An optional second MGS sweep corrects the new column before scaling."""
     A = array(A, 2)
     m, n = A.shape
     if m < n:
@@ -42,6 +42,11 @@ def modified_gram_schmidt(A):
     V, Q, R = A.copy(), np.zeros_like(A), np.zeros((n, n))
     tol = np.finfo(float).eps * max(m, n) * np.linalg.norm(A)
     for i in range(n):
+        if reorthogonalize:
+            for k in range(i):
+                correction = Q[:, k] @ V[:, i]
+                V[:, i] -= correction * Q[:, k]
+                R[k, i] += correction
         R[i, i] = np.linalg.norm(V[:, i])
         if R[i, i] <= tol:
             raise np.linalg.LinAlgError("rank deficient matrix")
@@ -60,31 +65,42 @@ class LinearSolveResult:
     iterations: int
 
 
-def conjugate_gradient(A, b, tol=1e-10, max_iter=None):
-    """Unpreconditioned CG for symmetric positive definite dense matrices."""
+def conjugate_gradient(A, b, tol=1e-10, max_iter=None, *, preconditioner=None):
+    """Dense SPD conjugate gradients, optionally with a Jacobi preconditioner.
+
+    residuals contains recursive Euclidean norms from iteration zero. The
+    convergence flag uses the recomputed norm and tol * max(1, ||b||_2).
+    A dense Cholesky check precedes the iteration.
+    """
     A, b = _system(A, b)
     positive(tol, "tol")
-    if not np.allclose(A, A.T):
+    if np.linalg.norm(A - A.T, np.inf) > 1e-12 * np.linalg.norm(A, np.inf):
         raise ValueError("A must be symmetric")
+    if preconditioner not in {None, "jacobi"}:
+        raise ValueError("preconditioner must be None or 'jacobi'")
     np.linalg.cholesky(A)  # Intentional teaching-scale precondition validation.
     max_iter = len(b) * 10 if max_iter is None else max_iter
     integer(max_iter, "max_iter")
     x = np.zeros_like(b)
-    r, p = b.copy(), b.copy()
-    rr = r @ r
-    history = [np.sqrt(rr)]
+    diagonal = A.diagonal() if preconditioner == "jacobi" else 1.0
+    r = b.copy()
+    z = r / diagonal
+    p = z.copy()
+    rz = r @ z
+    history = [np.linalg.norm(r)]
     target = tol * max(1.0, np.linalg.norm(b))
     for _ in range(max_iter):
         if history[-1] <= target:
             break
         Ap = A @ p
-        alpha = rr / (p @ Ap)
+        alpha = rz / (p @ Ap)
         x += alpha * p
         r -= alpha * Ap
-        new_rr = r @ r
-        history.append(np.sqrt(new_rr))
-        p = r + (new_rr / rr) * p
-        rr = new_rr
+        history.append(np.linalg.norm(r))
+        z = r / diagonal
+        new_rz = r @ z
+        p = z + (new_rz / rz) * p
+        rz = new_rz
     # Check actual residual too: recursive residuals can drift in floating point.
     converged = np.linalg.norm(b - A @ x) <= target
     return LinearSolveResult(x, np.array(history), bool(converged), len(history) - 1)

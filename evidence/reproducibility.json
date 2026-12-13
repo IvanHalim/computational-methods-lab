@@ -1,4 +1,15 @@
 {
   "seed": 42,
-  "all_six_case_summaries_identical_on_independent_rerun": true
+  "results": {
+    "experiment_summary": {
+      "independent_process_rerun_byte_identical": true,
+      "sha256": "739eb0a2516f99becc3db8f1863d516954d030507afd5f54911be4e3f561c844",
+      "core_wheel_byte_identical": true
+    },
+    "numerical_studies": {
+      "independent_process_rerun_byte_identical": true,
+      "sha256": "b0882319ed3e4d4c356b4d7bdda5a465a5e536aeaad904d45e9c5e1b5727b952",
+      "core_wheel_byte_identical": true
+    }
+  }
 }

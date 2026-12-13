@@ -34,3 +34,11 @@ notebooks. They are not runtime dependencies or required accounts.
 - [IPython capture utilities](https://ipython.readthedocs.io/en/stable/api/generated/IPython.utils.capture.html): socket-free process runner output capture.
 - [nbconvert](https://nbconvert.readthedocs.io/en/latest/): static HTML conversion.
 - [MathJax](https://www.mathjax.org/): local formula rendering. MathJax 3.2.2 files are redistributed under their included Apache-2.0 license in `book/assets/mathjax/LICENSE`.
+
+## Read alongside the construction labs
+
+- For the energy geometry in chapter 02, work through the two-dimensional derivation and then compare preconditioned conjugate gradients with chapters 8 and 12 of Shewchuk's notes. [An Introduction to the Conjugate Gradient Method Without the Agonizing Pain](https://www.cs.cmu.edu/~quake-papers/painless-conjugate-gradient.pdf)
+- Chapters 01 and 03 use Taylor expansions and successive refinements to estimate truncation error. [Driscoll and Braun, Fundamentals of Numerical Computation, finite differences](https://fncbook.com/finitediffs/)
+- Hastings (1970), *Monte Carlo sampling methods using Markov chains and their applications*, Biometrika 57, 97–109, develops the proposal correction behind the flow calculation in chapter 08. [Original article](https://doi.org/10.1093/biomet/57.1.97)
+- The weight-space and function-space views of Gaussian regression meet in the conditioning equations used in chapter 11. [Rasmussen and Williams, GPML chapter 2](https://gaussianprocess.org/gpml/chapters/RW2.pdf)
+- Chapter 16 supplies its residuals and Jacobian to a bounded nonlinear least-squares routine. The SciPy reference describes the trust-region method, termination and returned Jacobian. [SciPy least_squares](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.least_squares.html)

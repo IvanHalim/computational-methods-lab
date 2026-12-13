@@ -1,40 +1,27 @@
 # Computational Methods Lab
 
-An executable curriculum for understanding, implementing, testing, and applying
-computational methods. Version **0.1.0** covers fourteen subject areas and six
-integrated case studies, with a reusable Python package and step-by-step Jupyter
-notebooks. All experiments run locally on a CPU, without API keys or runtime
-dataset downloads.
+A CPU-based laboratory in numerical computing, statistics, optimization, simulation, inference, learning and decision-making. Version **0.2.0** contains fourteen subject chapters, six integrated investigations, and an orientation notebook. Each chapter pairs a calculation with an independent check or a deliberately difficult input.
 
-**Start here:** [Learning guide](docs/LEARNING_GUIDE.md) ·
-[Coverage and depth](docs/COVERAGE.md) · [Validation report](VALIDATION_REPORT.md) ·
-[Limitations](docs/LIMITATIONS.md) · [References](docs/REFERENCES.md)
+**Start reading** by opening `book/index.html` in the extracted project. The executed notebooks, figures, and formula renderer are bundled for offline use. [HTML book](book/index.html) · [Learning paths](docs/LEARNING_GUIDE.md) · [Implementation depth](docs/COVERAGE.md) · [Improvement and validation report](IMPROVEMENT_REPORT.md)
 
-## Install
+## Install and run
 
-Use **Python 3.11 or newer**. The delivered validation report states the exact
-Python and library versions actually exercised. Create an isolated environment
-from this extracted project directory:
+Use Python 3.11 or later. In the project root, create an environment and activate it using your shell.
 
 ```bash
 python -m venv .venv
-```
-
-Activate it on macOS/Linux:
-
-```bash
 source .venv/bin/activate
 ```
 
-Or in Windows PowerShell:
+On Windows PowerShell use `.venv\Scripts\Activate.ps1`. You can also run `.venv\Scripts\python.exe` directly. For the package, CLI, and both experiment profiles the following installation is sufficient.
 
-```powershell
-.venv\Scripts\Activate.ps1
+```bash
+python -m pip install .
+cml list
+cml run tracking --seed 42 --output artifacts/tracking.json
 ```
 
-If PowerShell activation is restricted, call `.venv\Scripts\python.exe` directly
-instead of `python` in the commands below; changing system execution policy is
-not necessary.
+For the entire course, install the notebook and development extras. Select the **Computational Methods Lab** kernel and open `notebooks/00_start_here.ipynb`.
 
 ```bash
 python -m pip install -e ".[learn,dev]"
@@ -42,87 +29,55 @@ python -m ipykernel install --user --name cml --display-name "Computational Meth
 python -m jupyterlab
 ```
 
-Open `notebooks/00_start_here.ipynb` and select the **Computational Methods Lab**
-kernel. The `learn` extra provides notebooks, plots, and reference estimators;
-`dev` provides tests, lint, and build tools. `python -m pip install .` installs
-only the NumPy/SciPy core. Internet is needed for initial package installation,
-but not for the notebooks or bundled experiments afterward.
+The core dependencies are NumPy and SciPy. The learning extra adds plotting, sklearn reference estimators and Jupyter. The development extra adds pytest, Ruff and packaging tools. Installations can use PyPI or a populated local wheelhouse. Experiments run without accounts, services or dataset downloads. On a compatible platform the tested learning stack can be selected with `python -m pip install -c requirements-tested.txt -e ".[learn,dev]"`. [Validation environment](VALIDATION_REPORT.md) · [Data provenance](docs/DATA.md)
 
-For the exact tested dependency set on a compatible platform, install with:
+## Choose an investigation
 
-```bash
-python -m pip install -c requirements-tested.txt -e ".[learn,dev]"
-```
-
-## Curriculum
-
-| Notebook | Subject |
+| Chapters | What to construct or investigate |
 |---|---|
-| 01 | Floating-point arithmetic, conditioning, gradient checks |
-| 02 | Linear systems, factorizations, eigenvalues, SVD, iterative solves |
-| 03 | Differentiation, roots, quadrature, ODEs, heat equation |
-| 04 | Estimation, intervals, bootstrap, permutation tests |
-| 05 | Gradient, momentum, Newton, BFGS, box constraints |
-| 06 | Graph search, knapsack, assignment, exact and heuristic TSP |
-| 07 | Monte Carlo, variance reduction, Markov chains, Brownian motion |
-| 08 | Conjugacy, rejection sampling, MCMC, variational approximation |
-| 09 | Regression, classification, trees, ensembles, SVMs |
-| 10 | PCA, k-means, mixture EM, density clustering, anomaly detection |
-| 11 | Kernel ridge, Gaussian processes, Bayesian optimization |
-| 12 | Fourier analysis, filters, autoregression, Kalman estimation |
-| 13 | Bandits, finite MDPs, planning, tabular Q-learning |
-| 14 | Scalar autodiff, backpropagation, a binary neural network |
-| 15–20 | Tracking, parameter estimation, allocation, classifier evaluation, queues, bandits |
+| 01–03 · Numerical computing | Trace elimination on an augmented matrix, construct two conjugate directions, repair a nearly dependent basis, measure finite-difference and integration errors per evaluation |
+| 04–06 · Statistics, optimization and discrete methods | Interpret coverage, reconstruct an Armijo search, diagnose stationarity at a boundary, and explain why a knapsack update must read the previous row |
+| 07–08 · Simulation and inference | Count independent antithetic pairs, derive MH from probability flow, and measure mixing as target geometry and proposal scale change |
+| 09–11 · Statistical learning | Compare regularized estimators, cluster overlapping samples from several starts, derive a GP posterior by removing correlation, and implement a finite-grid acquisition loop |
+| 12–14 · Signals, decisions and neural computation | Diagnose aliasing, check a Bellman error bound, accumulate gradients along a shared computation graph and verify every matrix parameter |
+| 15–17 · Tracking, inverse problems and allocation | Estimate hidden motion, infer a decay law from noisy measurements, and certify a fractional resource bound |
+| 18–20 · Prediction, queues and bandits | Select a classifier on training folds, compare queue capacity costs across replications and quantify variability in exploration regret |
 
-Each chapter includes explanations, equations, runnable examples, plots,
-verification, limitations, and exercises. The coverage table distinguishes
-custom implementations, NumPy/SciPy primitives, and reference-library examples.
-The project is an educational lab, not a replacement for production numerical
-libraries or a claim of exhaustive treatment of every subject.
+The decay and classifier investigations include a small analytic or fixed-model anchor, a held-out evaluation, and independent whole-dataset replications. For reusable methods and the fast and extended experiment budgets, see the [API guide](docs/API_GUIDE.md) and [experiment guide](docs/EXPERIMENTS.md).
 
-## Run experiments
+## Reproduce and rebuild
 
 ```bash
-cml list
-cml run tracking --seed 42 --output artifacts/tracking.json
-cml run all --output artifacts/experiments.json
-```
-
-The equivalent module command is `python -m cml.cli run tracking`.
-
-## Verify and reproduce
-
-```bash
+cml run all --seed 42 --output artifacts/experiments.json
+python scripts/reproduce_results.py
+python scripts/run_studies.py
+python scripts/run_studies.py --profile extended --output artifacts/extended_studies.json
 python -m pytest
 python -m ruff check src tests scripts
-python scripts/execute_notebooks.py
-python scripts/export_book.py
-python -m build
+python scripts/build_notebooks.py --check
 ```
 
-The default notebook runner uses a new kernel for each notebook, explicitly
-running the same Python interpreter as the command. On hosts that block local
-sockets, use `python scripts/execute_notebooks.py --engine process`: it executes
-each notebook in a clean IPython child process and captures figures and outputs.
-The delivered run used this process mode; see the validation report. It writes executed notebooks and a JSON
-execution record under `artifacts/`. Export produces a linked, searchable HTML
-index and static chapter pages. The ZIP includes pre-executed notebooks and an
-HTML book under `book/` for immediate reading without a Jupyter server.
+After editing the lesson generator, rebuild the reading edition in this order. The first command regenerates notebook inputs and clears their outputs. The runner then starts a fresh Jupyter kernel per notebook using its own Python interpreter.
+
+```bash
+python scripts/build_notebooks.py
+python scripts/execute_notebooks.py --in-place
+python scripts/export_book.py
+python scripts/verify_book.py
+python -m build
+python scripts/package_release.py --output artifacts/Computational_Methods_Lab.zip
+```
+
+On a host without kernel sockets, use `python scripts/execute_notebooks.py --engine process --in-place`. For an optional browser check, run `python scripts/verify_browser.py --browser "/path/to/chrome"` with an installed Chromium browser. This opens the book from local files with HTTP and HTTPS resources blocked.
 
 ## Repository layout
 
-```text
-src/cml/           Reusable methods and six experiment functions
-notebooks/         Executed teaching notebooks, independently runnable
-tests/             Analytic, reference, invariant, and failure-case tests
-scripts/           Notebook execution, HTML export, reproducibility reporting
-docs/              Curriculum, API guide, assumptions, data provenance, sources
-evidence/          Actual validation logs and experiment metrics from this build
-book/              Offline HTML reading edition
-```
+| Directory | Contents |
+|---|---|
+| `src/cml/` | Reusable algorithms, case studies and controlled experiments |
+| `notebooks/`, `book/` | Executed notebooks and linked HTML reading edition |
+| `scripts/` | Lesson sources, execution, export, experiment and release commands |
+| `tests/` | Analytic, reference, invariant, convergence and regression checks |
+| `docs/`, `evidence/` | Learning resources, assumptions and recorded measurements |
 
-Notebook walkthroughs expose intermediate steps and verify agreement with the
-package. Teaching code is not copied from the Numerical Recipes books or the
-older numerical-recipes repository. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
-standard for adding a chapter. Code and original text use the MIT license;
-bundled reference data and dependencies retain their own licenses and attribution.
+[Contributing](CONTRIBUTING.md) · [Assumptions and limits](docs/LIMITATIONS.md) · [References](docs/REFERENCES.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

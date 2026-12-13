@@ -5,8 +5,8 @@
 - Float64 arithmetic is used. Finiteness checks do not make arbitrary extreme
   magnitudes safe; underflow and overflow remain possible.
 - Gaussian elimination rejects numerically singular systems using a scaled
-  pivot tolerance. Modified Gram–Schmidt is one pass without reorthogonalization.
-- CG is dense and checks SPD with Cholesky; it is not a fast sparse solver.
+  pivot tolerance. Modified Gram–Schmidt defaults to one pass. A second pass can restore orthogonality for numerically full-rank inputs. Both modes reject columns below the same numerical rank threshold.
+- CG checks symmetry relative to the matrix norm, then checks positive definiteness with dense Cholesky. Optional Jacobi preconditioning addresses diagonal scaling. Dense storage and the initial cubic factorization limit its use on large problems.
 - Quadrature assumes finite bounds. Simpson requires an even subinterval count.
 - ODE integration is fixed-step without error control, stiffness detection, or
   events. Heat integration is 1D explicit FTCS with zero Dirichlet endpoints.
@@ -61,11 +61,12 @@
   intent, or harmful conduct. Synthetic experiments isolate mechanisms; the
   small Iris example does not validate deployment generalization.
 
+## The flagship experiments
+
+- Decay uncertainty uses an interior local linearization, a known measurement variance and IID Gaussian observations. Structural identifiability at distinct times can coexist with very weak information over a short window. Intervals are marginal and the future bands are pointwise. A longer series with drift or correlated sensor errors needs a different likelihood and forecast evaluation.
+- The classifier study prespecifies the interaction using knowledge of a synthetic generator. Its four training folds select between two representations. Conditional test bootstraps and complete new datasets quantify different sources of variability. Neither protocol measures performance under distribution shift.
+- Evaluation counts quantify the experimental budget. Runtime also depends on the cost of a function evaluation, memory access, and numerical libraries. Conditioning and asymptotic order bound or describe behavior under specific assumptions.
+
 ## Validation environment
 
-See the delivered VALIDATION_REPORT.md for actual checks. The host blocks socket
-creation, so this delivery executes notebooks in clean IPython child processes,
-including rich plots and assertions. That verifies cell computation and order,
-but not Jupyter's network/message transport or interactive browser controls.
-The normal nbclient runner and a CI workflow are included for environments where
-local kernels are permitted. The included workflow has not been run on GitHub.
+See the [validation record](../VALIDATION_REPORT.md) for the Python, operating system, notebook engine, browser and installation checks exercised in this revision.

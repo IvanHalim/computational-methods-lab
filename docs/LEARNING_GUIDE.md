@@ -1,58 +1,22 @@
 # Learning guide
 
-## Start with a question
+Open the [offline book](../book/index.html). Each notebook starts in a fresh namespace and generates its own data. To reconstruct a method, pause before a code cell, write down the next intermediate quantity, and compare it with the printed value. A difference at a pivot row, a local derivative or a rejected proposal tells you more than a mismatch at the end of an experiment.
 
-Open `book/index.html` to browse the executed reading edition. To change and run
-experiments, follow the root README and open `notebooks/00_start_here.ipynb` in
-JupyterLab. Each notebook is independent: it imports the installed package,
-creates its own data, and requires no hidden state from another chapter.
-
-At each code cell, predict what will happen before running it. Inspect the
-intermediate arrays, not just the final chart. When an assertion fails after
-an intentional experiment, identify which assumption or tolerance changed.
-
-## Paths through the curriculum
-
-| Interest | Sequence | Destination |
+| Path | Prerequisites | Chapters and destination |
 |---|---|---|
-| Numerical computing | 01 → 02 → 03 → 05 → 16 | Fit a physical parameter through a numerical model |
-| Statistical reasoning | 04 → 07 → 08 → 11 → 19 | Relate inference and simulation to uncertainty |
-| Machine learning | 01 → 04 → 09 → 10 → 14 → 18 | Build and evaluate an explanation for predictive failures |
-| Optimization and decisions | 05 → 06 → 07 → 13 → 17 → 20 | Compare exact decisions, heuristics, and learned policies |
-| Signals and dynamics | 02 → 03 → 12 → 15 | Recover hidden state from noisy observations |
+| Numerical computing | Vector norms, matrix products, derivatives | 01 → 02 → 03 → 05 → 16. Trace a pivot, lose orthogonality, measure order, then determine how much a coarse integrator shifts a fitted rate |
+| Uncertainty | Expectation, variance, elementary probability densities | 04 → 07 → 08 → 11. Move from independent sampling error to correlated chains, then condition a joint Gaussian at an unobserved point |
+| Statistical learning | Array indexing, gradients and train/test splits | 01 → 04 → 09 → 10 → 14 → 18. Construct gradients, measure sensitivity to initialization, then separate representation selection from held-out evaluation |
+| Sequential decisions | Conditional probabilities and sums over states | 05 → 06 → 07 → 13 → 17 → 19 → 20. Compare feasible improvements, exact optima, uncertain costs and cumulative regret |
+| Dynamics and signals | Matrix algebra, basic ODEs and Gaussian noise | 02 → 03 → 12 → 15 → 16. Infer a changing hidden state in one case and unknown physical parameters in another |
 
-For broad coverage, read 01–14 in order before choosing the case studies.
-Prerequisites include basic Python functions, array indexing, matrix notation,
-and elementary probability/calculus. The notebooks introduce the relevant
-formulas but do not substitute for complete mathematics courses.
+For a first encounter with Python arrays, inspect the shapes and multiplication in chapters 00 and 02. Chapter 03 uses Taylor expansion. Chapter 05 uses the chain rule and quadratic forms. Chapter 08 assumes conditional probability, and chapter 11 uses covariance matrices and linear solves. The inverse problem draws on all four ideas. Chapter 14 builds the scalar chain rule before using matrix differentials.
 
-## How a chapter is built
+## Four connections to work through
 
-1. A concrete question motivates the method.
-2. A mathematical identity or recurrence explains its mechanism.
-3. Small code cells expose intermediate computations.
-4. The reusable implementation is exercised and checked.
-5. A plot makes a behavior or tradeoff visible.
-6. Assumptions, limitations, and exercises bound the conclusion.
+- In chapters 02 and 05, minimizing a positive-definite quadratic gives precisely the equations solved by CG. Trace two conjugate directions, then compare the one-step gradient in curvature-scaled coordinates.
+- In chapters 02, 08 and 11, a factorization changes coordinate systems. Trace what diagonal scaling does to CG, what whitening does to a Gaussian random walk, and how a triangular solve removes shared variation from a GP posterior.
+- In chapters 03 and 16, an accurate optimization of a discretized model can yield a systematically shifted physical rate. Match the discrete and continuous decay factors by hand before inspecting the fitted values.
+- In chapters 04, 07, 18 and 19, identify the independent unit before calculating a standard error. It can be a held-out observation, an antithetic pair, a completely retrained model on a new dataset, or a whole queue replication.
 
-Some chapters implement the entire method in the package; others combine custom
-code with library primitives or reference estimators. Consult COVERAGE.md for
-the distinction. To inspect a function from a notebook:
-
-```python
-import inspect
-from cml.linalg import gaussian_elimination
-print(inspect.getsource(gaussian_elimination))
-```
-
-## Exercises and extensions
-
-The exercises are optional learning prompts, not unfinished implementation tasks.
-They intentionally have no automatic grader or separate solution notebook.
-Use the checks and reference examples to evaluate your extensions. Interesting
-next projects include preconditioned sparse solvers, adaptive ODE integration,
-multivariate mixture models, or alternative exploration strategies.
-
-For a deeper portfolio project, use this repository as the mathematical
-foundation and let specialized repositories investigate larger systems or
-domain-specific decisions. The integrated cases here remain small and legible.
+Worked exercises include a checked solution in the lesson. The final exercises invite independent extensions. For a new experiment, keep the small analytic anchor, change one condition and record the budget and diagnostic you used. The [implementation table](COVERAGE.md) identifies which updates to look for in the source.

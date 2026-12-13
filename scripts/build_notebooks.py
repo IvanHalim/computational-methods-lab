@@ -4,14 +4,15 @@ Run from any directory. Content lives here to keep the sequence reviewable in
 plain text; notebooks are first-class deliverables and do not require this script.
 """
 
+import argparse
+import json
 from pathlib import Path
 import textwrap
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
-NOTEBOOKS.mkdir(exist_ok=True)
-CATALOG = []
+LESSONS = {}
 
 SETUP = """
 import numpy as np
@@ -77,8 +78,7 @@ def chapter(number, slug, title, introduction, steps, limitations, exercises, mo
     # Stable IDs make regenerations diffable.
     for i, cell in enumerate(notebook.cells):
         cell.id = f"cml-{number:02d}-{i:03d}"
-    nbf.write(notebook, NOTEBOOKS / filename)
-    CATALOG.append((filename, title))
+    LESSONS[filename] = notebook
 
 
 chapter(
@@ -189,7 +189,10 @@ import math
 from cml.numerics import kahan_sum, quadratic_roots, finite_gradient
 values = [1.0] + [1e-16]*10000
 print("epsilon:", np.finfo(float).eps)
-print("Naive:", sum(values), "compensated:", kahan_sum(values), "fsum:", math.fsum(values))
+naive_sum = 0.0
+for value in values:
+    naive_sum += value
+print("Left-to-right:", naive_sum, "compensated:", kahan_sum(values), "fsum:", math.fsum(values))
 assert kahan_sum(values) == math.fsum(values)
 """,
         ),
@@ -227,6 +230,24 @@ assert_allclose(finite_gradient(f, point), [3*point[0]**2, np.cos(point[1])], rt
 """,
         ),
         (
+            "Worked exercise · choose a difference step",
+            r"""
+How small should a central-difference step be in float64? At $x=1$ the leading Taylor error for $e^x$ is $eh^2/6$. Two rounded function evaluations contribute an error on the scale of $\epsilon e/h$ after subtraction and division. Balancing these terms gives a step of order $\epsilon^{1/3}$. Constants depend on the function, the point, and the accuracy of each evaluation.
+
+Compute the errors with the package, then find the smallest error on this particular grid. The roundoff line is a scale estimate. Rounding can cancel, so individual observations need not follow it. A noisy objective introduces a further error source that this balance omits.
+""",
+            r"""
+from cml.studies import difference_study
+rows = difference_study()
+h = [row["h"] for row in rows]
+for key in ["error", "leading_truncation", "roundoff_scale"]:
+    plt.loglog(h, [row[key] for row in rows], label=key.replace("_", " "))
+plt.xlabel("Step h"); plt.ylabel("Derivative error scale"); plt.legend(); plt.show()
+best = min(rows, key=lambda row: row["error"])
+print("Best sampled step:", best["h"], "unit roundoff scale estimate:", np.finfo(float).eps**(1/3))
+""",
+        ),
+        (
             "4. A small residual can coexist with a sensitive answer",
             r"""
 For $Ax=b$, a rough perturbation bound involves the condition number
@@ -245,6 +266,20 @@ print("Relative input change:", np.linalg.norm(perturbed-b)/np.linalg.norm(b))
 print("Relative solution change:", np.linalg.norm(x-1)/np.sqrt(8))
 print("Residual norm:", np.linalg.norm(A@x-perturbed))
 assert np.linalg.norm(A@x-perturbed) < 1e-12
+""",
+        ),
+        (
+            "Hold input accuracy fixed while the system becomes singular",
+            r"""
+Let the second row of $A$ approach the first. The two equations then say almost the same thing. Subtracting them leaves a small coefficient multiplying the unknown. A perturbation with opposite signs in the two observations survives that subtraction and can dominate the inferred value.
+
+For fixed nonsingular $A$, $\delta x=A^{-1}\delta b$ gives $\|\delta x\|/\|x\|\leq\kappa_2(A)\|\delta b\|/\|b\|$. Compare the residual against the **supplied** right-hand side and the answer against the known solution of the **original** problem. These two checks answer different questions. Pivoting controls how we solve the equations. More precise or more informative observations address uncertainty in the equations themselves.
+""",
+            r"""
+from cml.studies import conditioning_study
+print("row difference    cond(A)    input change    relative residual    solution change")
+for row in conditioning_study():
+    print("{delta:14.1e} {condition:10.2e} {input_change:15.2e} {relative_residual:17.2e} {relative_solution_change:15.2e}".format(**row))
 """,
         ),
     ],
@@ -268,22 +303,35 @@ explicitly use established library primitives.
 """,
     [
         (
-            "1. Elimination with partial pivoting",
+            "1. Eliminate on the augmented matrix",
             r"""
-Subtract a multiple of the pivot row to zero entries below the diagonal.
-Selecting the largest available pivot in a column avoids unnecessary division
-by tiny values. Back substitution then solves the triangular system.
+Write $[A\mid b]$. Swapping equations preserves their common solution, provided the same swap moves the right-hand side. At column $k$, choose the largest remaining absolute entry as pivot. Then $m_{ik}=a_{ik}/a_{kk}$ has magnitude at most one, and subtracting $m_{ik}$ times row $k$ eliminates entry $(i,k)$. Later entries can still grow.
+
+Before executing, predict the first swap and multiplier. Row 2 moves to the top. The next row loses half the new pivot row, so its right-hand side becomes $-4-7/2=-7.5$. Decide whether the second pivot column needs another swap. Going upwards through the resulting triangular system, each row has just one unknown left.
 """,
-            """
+            r"""
 from cml.linalg import gaussian_elimination, modified_gram_schmidt, conjugate_gradient
-A = np.array([[0.,2.,1.], [1.,-2.,-3.], [2.,3.,1.]])
+A = np.array([[0., 2., 1.], [1., -2., -3.], [2., 3., 1.]])
 b = np.array([3., -4., 7.])
-pivot = np.argmax(abs(A[:,0]))
-print("First pivot row:", pivot)
-x = gaussian_elimination(A,b)
-assert_allclose(A@x,b,atol=1e-12)
-assert_allclose(x,np.linalg.solve(A,b))
-print("Solution:", x)
+aug = np.column_stack([A, b])
+print("Starting [A | b]\n", aug)
+for k in range(len(b)-1):
+    pivot = k + np.argmax(abs(aug[k:, k]))
+    aug[[k, pivot]] = aug[[pivot, k]]
+    print(f"Column {k}, exchange rows {k} and {pivot}\n", aug)
+    for i in range(k+1, len(b)):
+        multiplier = aug[i, k] / aug[k, k]
+        aug[i, k:] -= multiplier * aug[k, k:]
+        print(f"  multiplier {multiplier:.4g}, row {i} becomes", aug[i])
+x = np.zeros(len(b))
+for i in reversed(range(len(b))):
+    known = aug[i, i+1:-1] @ x[i+1:]
+    x[i] = (aug[i, -1] - known) / aug[i, i]
+    print(f"x[{i}] = ({aug[i,-1]:.4g} - {known:.4g}) / {aug[i,i]:.4g} = {x[i]:.4g}")
+assert_allclose(aug[:, :-1], np.triu(aug[:, :-1]), atol=1e-14)
+assert_allclose(x, gaussian_elimination(A, b))
+assert_allclose(A @ x, b, atol=1e-12)
+assert_allclose(x, np.linalg.solve(A, b))
 """,
         ),
         (
@@ -302,6 +350,23 @@ assert_allclose(Q@R,X,atol=1e-12)
 assert_allclose(Q.T@Q,np.eye(2),atol=1e-12)
 assert_allclose(coefficients,np.linalg.lstsq(X,y,rcond=None)[0])
 print("Intercept and slope:", coefficients)
+""",
+        ),
+        (
+            "When reconstruction hides a poor basis",
+            r"""
+Stack a row of ones above $\delta I$. Each new column has almost the same direction as its predecessors. Removing that direction leaves a short vector, so dividing by its length magnifies a small projection error. Two diagnostics measure different promises of QR. Reconstruction tests $A\approx QR$, while $\|I-Q^TQ\|_2$ tests the assumption behind the shortcut $Rx=Q^Tb$.
+
+**Worked repair.** Project the residual column against the previous basis a second time. For each correction $c=q_i^Tv$, replace $v$ by $v-cq_i$ and add $c$ to $R_{ij}$. The sum $v+\sum_iq_iR_{ij}$ stays fixed. The extra projections cost another sweep through the old basis. At $\delta=10^{-8}$, look for a clear separation between the first-pass orthogonality defect and the reconstruction error. The defect can fluctuate with the rounding of individual dot products. Once a singular direction is numerically indistinguishable from zero, another sweep cannot recover the missing information.
+""",
+            r"""
+from cml.studies import orthogonality_study
+rows = orthogonality_study()
+for name in ["MGS", "MGS twice", "Householder"]:
+    group = [r for r in rows if r["method"] == name]
+    plt.loglog([r["condition"] for r in group], [r["orthogonality"] for r in group], "o-", label=name)
+    print(name, "largest relative reconstruction error:", max(r["reconstruction"] for r in group))
+plt.xlabel("Condition number"); plt.ylabel("Orthogonality defect (2-norm)"); plt.legend(); plt.show()
 """,
         ),
         (
@@ -327,6 +392,38 @@ print("SPD eigenvalues:", eigenvalues, "singular values:", s)
 """,
         ),
         (
+            "Construct two conjugate directions",
+            r"""
+Solving $Ax=b$ for SPD $A$ minimizes $\phi(x)=x^TAx/2-b^Tx$. If $x_*$ solves the system, the excess objective equals $\|x-x_*\|_A^2/2$. On the line $x+\alpha p$, setting the slope to zero gives $\alpha=p^Tr/(p^TAp)$, with $r=b-Ax$. At the line minimum the new residual is perpendicular to $p$.
+
+Choose $p_0=r_0$ and $p_{k+1}=r_{k+1}+\beta p_k$. To preserve the previous minimum require $p_k^TAp_{k+1}=0$. Substitution gives $\beta=-r_{k+1}^TAp_k/(p_k^TAp_k)$. In exact CG the successive residuals are orthogonal. Using $Ap_k=(r_k-r_{k+1})/\alpha_k$ then gives $\beta=\|r_{k+1}\|^2/\|r_k\|^2$ and $p_k^Tr_k=r_k^Tr_k$. Moving along the new direction leaves the old directional derivative unchanged.
+
+For $b=(1,2)$ below, the first step length is $5/20$. Work out the residual on paper and compare both iterates to the reusable solver. Residual norms need not decrease at every step, even as the quadratic energy decreases.
+""",
+            r"""
+C = np.array([[4., 1.], [1., 3.]])
+rhs = np.array([1., 2.])
+iterate = np.zeros(2)
+residual = rhs.copy()
+direction = residual.copy()
+first = direction.copy()
+for k in range(2):
+    product = C @ direction
+    alpha = (residual @ residual) / (direction @ product)
+    iterate = iterate + alpha * direction
+    next_r = residual - alpha * product
+    beta = (next_r @ next_r) / (residual @ residual)
+    print(k+1, "p", direction, "alpha", alpha, "x", iterate, "r", next_r, "beta", beta)
+    assert_allclose(iterate, conjugate_gradient(C, rhs, max_iter=k+1).x)
+    if k == 0:
+        assert_allclose(next_r, [-.5, .25])
+    else:
+        assert abs(first @ C @ direction) < 1e-14
+    direction, residual = next_r + beta * direction, next_r
+assert_allclose(iterate, [1/11, 7/11])
+""",
+        ),
+        (
             "4. Solve iteratively",
             r"""
 Conjugate gradient chooses directions conjugate under an SPD matrix. In exact
@@ -342,8 +439,24 @@ plt.semilogy(np.maximum(result.residuals,1e-16),marker="o")
 plt.xlabel("Iteration"); plt.ylabel("Residual norm"); plt.show()
 """,
         ),
+        (
+            "Worked exercise · change the metric before iterating",
+            r"""
+Jacobi preconditioning uses $D=\mathrm{diag}(A)$ and solves in coordinates with matrix $D^{-1/2}AD^{-1/2}$. In the original coordinates use $z=D^{-1}r$, start with $p=z$, and replace $r^Tr$ in both scalar ratios by $r^Tz$. Diagonal division adds linear work to each dense matrix-vector product.
+
+The study starts with a tridiagonal SPD matrix, then changes the units of each variable by up to a factor of 100. Predict what dividing by the diagonal will undo. Compare actual residuals, solution errors, and iteration counts. Strong off-diagonal coupling can persist even after equalizing the diagonal. The implementation pays for a dense Cholesky validation before either solve.
+""",
+            r"""
+from cml.studies import scaling_study
+study = scaling_study()
+print("Condition numbers:", study["condition_original"], study["condition_jacobi"])
+for row in study["cg"]:
+    print(row)
+    assert row["converged"]
+""",
+        ),
     ],
-    "Dense elimination and factorizations cost cubic time in dimension. One-pass Gram–Schmidt can lose orthogonality for ill-conditioned inputs. CG requires SPD; preconditioning and sparse operators are not implemented.",
+    "Dense elimination and factorizations cost cubic time in dimension. One-pass Gram–Schmidt can lose orthogonality for ill-conditioned inputs. CG requires SPD. The optional Jacobi step addresses diagonal scaling. All operators here are dense.",
     "1. Make two columns nearly dependent and compare QR approaches.\n2. Compare CG for diagonal matrices with small and large condition numbers.\n3. Use truncated SVD to construct a rank-one approximation.",
     "linalg",
 )
@@ -406,6 +519,25 @@ for method in ["euler","rk4"]:
 plt.plot(t,np.exp(-t),"k--",label="exact")
 plt.xlabel("Time"); plt.ylabel("State"); plt.legend(); plt.show()
 assert abs(solve_ode(lambda t,y:-y,[1],np.linspace(0,1,21))[-1,0]-np.exp(-1))<1e-7
+""",
+        ),
+        (
+            "Measure accuracy at equal work",
+            r"""
+Halving $h$ on a fixed interval gives the observed order $p_h=\log_2(E_h/E_{h/2})$. Each local Euler error is $O(h^2)$ and there are $O(1/h)$ steps, giving first-order global error under stability and smoothness. RK4 has fourth-order global error under the corresponding stronger smoothness assumptions. Composite trapezoid and Simpson need bounded second and fourth derivatives, respectively, for their usual bounds.
+
+Order answers a refinement question. Cost asks how many function evaluations buy a given error. One RK4 step costs four right-hand-side calls. Both quadrature rules evaluate the same $n+1$ nodes here. Compare errors on the grids before roundoff dominates.
+""",
+            r"""
+from cml.studies import mesh_study
+rows = mesh_study()
+for method in ["trapezoid", "simpson", "euler", "rk4"]:
+    group = [r for r in rows if r["method"] == method]
+    errors = np.array([r["error"] for r in group])
+    print(method, "observed orders:", np.log2(errors[:-1]/errors[1:]))
+    plt.loglog([r["evaluations"] for r in group], errors, "o-", label=method)
+plt.xlabel("Integrand or RHS evaluations"); plt.ylabel("Absolute integral or endpoint error")
+plt.legend(); plt.show()
 """,
         ),
         (
@@ -484,6 +616,19 @@ assert .89 < covered/500 < .99
 """,
         ),
         (
+            "Worked exercise · how noisy is a coverage estimate?",
+            r"""
+Each complete sample and interval construction gives one Bernoulli hit. For 500 independent repetitions, nominal 95% coverage implies a hit count with mean 475 and standard deviation $\sqrt{500(0.95)(0.05)}$. Compare the observed hit fraction above with an exact equal-tail *binomial interval for the procedure's coverage*. Its input is 500 hits or misses. The known-sigma mean interval instead used the individual measurements in one sample.
+""",
+            r"""
+from scipy.stats import binomtest
+coverage_check = binomtest(covered, n=500, p=.95)
+bounds = coverage_check.proportion_ci(confidence_level=.95)
+print("Hits", covered, "/ 500; exact binomial interval for coverage:", bounds)
+print("SD of hit count under 95% coverage:", np.sqrt(500*.95*.05))
+""",
+        ),
+        (
             "3. Bootstrap an estimator",
             r"""
 Resampling observations with replacement approximates repeated sampling from
@@ -554,6 +699,29 @@ print("First fixed step:",manual_step,"objective:",f(manual_step))
 """,
         ),
         (
+            "Construct the Armijo decision",
+            r"""
+With descent direction $d$, the tangent predicts $f(x+\alpha d)-f(x)\approx\alpha g^Td<0$. Armijo asks for a fraction $c$ of that predicted decrease. Test $f(x+\alpha d)\leq f(x)+c\alpha g^Td$, halving $\alpha$ after each failure. For a differentiable objective and a strictly descending direction, sufficiently small positive steps pass in exact arithmetic. Finite precision and a finite backtracking budget can still stop a run.
+
+In the quadratic above the exact change is $\alpha g^Td+\alpha^2 d^TAd/2$. A large curvature term explains the rejected trials. Reconstruct the first accepted iterate using the same $c=10^{-4}$ as the package. Count every objective call, including the rejected trials.
+""",
+            r"""
+d = -g(x0)
+slope = g(x0) @ d
+alpha = 1.
+for attempt in range(60):
+    trial = x0 + alpha*d
+    change = f(trial) - f(x0)
+    threshold = 1e-4 * alpha * slope
+    print(f"trial {attempt+1}, step {alpha:.5f}, change {change:.5f}, threshold {threshold:.5f}")
+    assert_allclose(change, alpha*slope + .5*alpha**2*(d@A@d))
+    if change <= threshold:
+        break
+    alpha *= .5
+assert_allclose(trial, minimize(f, g, x0, max_iter=1).x)
+""",
+        ),
+        (
             "2. Step selection and momentum",
             r"""
 Armijo backtracking shrinks the step until it produces sufficient decrease.
@@ -601,6 +769,36 @@ bounded = minimize(lambda x: np.sum((x-3)**2),lambda x: 2*(x-3),[0.,0.],bounds=[
 assert bounded.converged
 assert_allclose(bounded.x,[1,2])
 print("Constrained solution:",bounded.x,"reason:",bounded.reason)
+""",
+        ),
+        (
+            "Worked exercise · read stationarity at a wall",
+            r"""
+For a differentiable objective on a convex box $C$, the first-order condition is $g^T(y-x)\geq0$ for every feasible $y$. Projection onto a convex set satisfies $(v-\Pi_C v)^T(y-\Pi_C v)\leq0$. Substituting $v=x-g$ shows that the first-order condition is equivalent to $x=\Pi_C(x-g)$. Convexity of the **objective** makes this sufficient for a global minimum.
+
+At the upper bounds $(1,2)$ the gradient is $(-4,-2)$. Every allowed displacement has nonpositive components, so their inner product is nonnegative. The line search uses $g^T(\Pi_C(x+\alpha d)-x)$ for the predicted decrease after clipping. Compare the projected mapping at an interior point, a partly active point, and the solution.
+""",
+            r"""
+for point in map(np.array, [[.5, 1.], [1., 1.], [1., 2.]]):
+    grad = 2*(point-3)
+    mapping = point - np.clip(point-grad, [0., 0.], [1., 2.])
+    print("x", point, "g", grad, "mapping", mapping)
+assert_allclose(mapping, 0)
+assert_allclose(point, bounded.x)
+""",
+        ),
+        (
+            "Scaling, objective evaluations and stopping",
+            r"""
+Stretch the quadratic bowl with $H=\mathrm{diag}(1,\kappa)$. A single step size must accommodate both curvatures. Try the change of variables $z=H^{1/2}x$ and derive $\nabla_z f=H^{-1/2}\nabla_x f$. In these known coordinates the Hessian is the identity and a unit gradient step solves the model. Count objective evaluations to see the cost of backtracking. The entire experiment allows at most 200 accepted updates per fit.
+
+Expect stair steps in the counts. Halving can land exactly on the reciprocal of an eigenvalue, eliminating a component in one step. Increasing the condition number need not increase the count in every individual run. Real objectives seldom supply a fixed, known diagonal Hessian.
+""",
+            r"""
+from cml.studies import scaling_study
+print("curvature  coordinates  updates  objective calls  physical gradient")
+for row in scaling_study()["descent"]:
+    print("{curvature:9g} {coordinates:>11} {iterations:8} {f_calls:16} {physical_gradient:17.3g}".format(**row))
 """,
         ),
     ],
@@ -651,6 +849,27 @@ value,selected = knapsack(weights,values,capacity)
 print("Chosen items:",selected,"value:",value)
 assert sum(weights[i] for i in selected)<=capacity
 assert sum(values[i] for i in selected)==value==12
+""",
+        ),
+        (
+            "Worked exercise · reuse the previous item row",
+            r"""
+With one item of weight 2 and value 3, a capacity of 4 still permits at most one copy. An in-place dynamic program that scans capacities upwards reads the cell it just wrote. That solves an unbounded-knapsack recurrence. Scanning downwards preserves the previous item row until it has been used. The package retains a full table so it can recover item indices. Check both the small counterexample and the optimal value in the four-item problem.
+""",
+            r"""
+up, down = np.zeros(5), np.zeros(5)
+for c in range(2, 5):
+    up[c] = max(up[c], 3+up[c-2])
+for c in range(4, 1, -1):
+    down[c] = max(down[c], 3+down[c-2])
+print("One item, ascending", up, "descending", down)
+assert up[-1] == 6 and down[-1] == knapsack([2], [3], 4)[0] == 3
+row = np.zeros(capacity+1)
+for w, v in zip(weights, values):
+    for c in reversed(range(w, capacity+1)):
+        row[c] = max(row[c], row[c-w]+v)
+    print("After weight", w, row)
+assert row[-1] == value
 """,
         ),
         (
@@ -741,6 +960,46 @@ assert_allclose(linear,.5); assert se<1e-15
 """,
         ),
         (
+            "Construct the estimator from independent pairs",
+            r"""
+Write $U_i$ for independent uniforms, $Y_i=f(U_i)$ and $Y'_i=f(1-U_i)$ on $[0,1]$. For a budget of $2m$ evaluations, an ordinary mean has variance $\sigma_f^2/(2m)$. An antithetic mean has variance $(\sigma_f^2+\mathrm{Cov}(Y_i,Y'_i))/(2m)$. Estimate uncertainty from the $m$ independent pair means. The sign of the covariance decides whether the extra evaluation pays off.
+
+For $f(u)=u$, each pair mean is exactly $1/2$. For $f(u)=(u-1/2)^2$, the two values agree and the second evaluation repeats the first. Work through four pairs, then check the estimate *and* standard error against the package for that same random stream.
+""",
+            r"""
+u = np.random.default_rng(19).random(4)
+left, right = np.exp(u), np.exp(1-u)
+pair_means = (left+right)/2
+for a, b, v in zip(left, right, pair_means):
+    print(f"{a:.5f} and {b:.5f} give {v:.5f}")
+manual = pair_means.mean(), pair_means.std(ddof=1)/np.sqrt(len(u))
+assert_allclose(manual, monte_carlo_integral(np.exp, 0, 1, n=4, antithetic=True, seed=19))
+""",
+        ),
+        (
+            "Measure sampling error across budgets",
+            r"""
+Repeat each design 32 times with independent streams. The exact integrals $e-1$ and $1/12$ let us measure RMSE across estimates. Compare this to the average SE each run would report without access to the true answer. IID finite-variance sampling gives a standard deviation proportional to $N^{-1/2}$. A fourfold budget therefore halves the theoretical standard deviation. Empirical RMSE from 32 runs fluctuates around it.
+""",
+            r"""
+from cml.studies import monte_carlo_study
+rows = monte_carlo_study()
+fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))
+for ax, name in zip(axes, ["exp", "symmetric"]):
+    for paired in [False, True]:
+        group = [r for r in rows if r["integrand"] == name and r["paired"] == paired]
+        label = "antithetic" if paired else "ordinary"
+        ax.loglog([r["evaluations"] for r in group], [r["rmse"] for r in group], "o-", label=label)
+        print(name, label, "largest budget: empirical RMSE / mean SE",
+              group[-1]["rmse"], group[-1]["mean_se"])
+    ax.set_xticks([128, 512, 2048], labels=["128", "512", "2,048"])
+    ax.tick_params(axis="x", which="minor", labelbottom=False)
+    ax.set(title=name, xlabel="Function evaluations", ylabel="Empirical RMSE")
+    ax.legend()
+plt.tight_layout(); plt.show()
+""",
+        ),
+        (
             "3. Markov transitions and long-run behavior",
             r"""
 A row-stochastic transition matrix describes the next state conditional on the
@@ -827,6 +1086,38 @@ plt.xlabel("x"); plt.ylabel("Density"); plt.show()
 """,
         ),
         (
+            "Derive the accept/reject step",
+            r"""
+Let $\pi$ be the target, $q(y\mid x)$ the proposal density and $a(x,y)$ its acceptance probability. Detailed balance requires the flow $\pi(x)q(y\mid x)a(x,y)$ to equal its reverse. Set both flows to the smaller of $\pi(x)q(y\mid x)$ and $\pi(y)q(x\mid y)$. Dividing by the forward flow gives
+$$a(x,y)=\min\left(1,\frac{\pi(y)q(x\mid y)}{\pi(x)q(y\mid x)}\right).$$
+The normalizing constant cancels. The Gaussian random walk here is symmetric, so only the target ratio remains. Code the update using a uniform draw in log space. After a rejection the self-transition consumes one unit of time.
+
+**Worked example.** Give two states weights 4 and 1 and always propose switching. The low-weight state always leaves. The high-weight state leaves with probability $1/4$. A list of moves alternates perfectly and assigns both states half the mass. Fill in the diagonal and verify the desired stationary probabilities.
+""",
+            r"""
+P_mh = np.array([[.75, .25], [1., 0.]])
+mass = np.array([.8, .2])
+flow = mass[:, None]*P_mh
+assert_allclose(flow, flow.T)
+assert_allclose(mass @ P_mh, mass)
+print("Probability flow per step:\n", flow)
+from cml.bayes import metropolis_hastings
+log_target = lambda x: -.5*x[0]**2
+gen = np.random.default_rng(28)
+current = 0.
+trace = []
+for i in range(8):
+    candidate = current + gen.normal(0, 2.)
+    log_ratio = -.5*(candidate**2 - current**2)
+    accepted = np.log(gen.random()) < min(0., log_ratio)
+    current = candidate if accepted else current
+    trace.append(current)
+    print(i, "proposal", round(candidate, 3), "accepted", bool(accepted), "stored", round(current, 3))
+short = metropolis_hastings(log_target, [0.], n_samples=8, burn_in=0, scale=2., seed=28)
+assert_allclose(trace, short.samples[:, 0])
+""",
+        ),
+        (
             "3. Metropolis–Hastings in log space",
             r"""
 With a symmetric random-walk proposal, accept with probability
@@ -843,6 +1134,27 @@ fig,axes=plt.subplots(1,2,figsize=(11,3.5))
 axes[0].plot(chain[:1000]); axes[0].set(xlabel="Iteration",ylabel="State")
 axes[1].plot(autocorrelation(chain,60)); axes[1].set(xlabel="Lag",ylabel="Autocorrelation")
 plt.tight_layout(); plt.show()
+""",
+        ),
+        (
+            "Compare proposals on a tilted Gaussian",
+            r"""
+Acceptance measures how often the chain moves. It says little about how far a move travels along an elongated contour. For covariance with unit diagonals and correlation $\rho$, the standardized long-axis coordinate $(x_1+x_2)/\sqrt{2(1+\rho)}$ has exact mean zero and variance one. Compare chain means, acceptance, and a truncated autocorrelation estimate of effective sample size for that same coordinate.
+
+Each setting uses four independent chains, alternating physical starts $(2,2)$ and $(-2,-2)$, 300 discarded steps and 1,800 retained steps. Small isotropic proposals barely travel. Large ones frequently leave the narrow ridge. As a controlled remedy, factor the known target covariance $LL^T$ and walk in $z=L^{-1}x$. The linear change of variables has constant Jacobian, so the transformed density is a standard normal. For an unknown or multimodal target a fixed whitening transform can leave serious mixing problems.
+""",
+            r"""
+from cml.studies import mixing_study
+mixing = mixing_study()
+print("rho    coordinates  scale  acceptance  median ESS  mean-estimation RMSE")
+for row in mixing:
+    print("{rho:4.2f} {coordinates:>13} {scale:6.2f} {mean_acceptance:11.3f} {median_ess:11.1f} {mean_rmse:20.3f}".format(**row))
+    plt.scatter([row["scale"]]*len(row["means"]), row["means"],
+                marker="x" if row["coordinates"]=="whitened" else "o",
+                color="tab:orange" if row["rho"] else "tab:blue", alpha=.65)
+plt.axhline(0, color="black", lw=1)
+plt.xlabel("Proposal scale"); plt.ylabel("Mean of standardized long-axis coordinate")
+plt.title("Independent chains · blue ρ=0, orange ρ=.95, × whitened"); plt.show()
 """,
         ),
         (
@@ -932,6 +1244,19 @@ print("Loss:",loss,"gradient:",gradient)
 """,
         ),
         (
+            "Worked check · a confident correct prediction",
+            r"""
+At a logit of 40 the probability of a positive label rounds to one in float64. The positive-label loss is still $\log(1+e^{-40})$ and its logit derivative is $-\sigma(-40)$. Evaluating a small tail directly preserves it. Subtracting 40 from $\log(1+e^{40})$, or one from $\sigma(40)$, discards these representable quantities. The package uses both class tails in logistic regression and in the neural network.
+""",
+            r"""
+from cml.numerics import binary_logit_loss_gradient
+loss, dz = binary_logit_loss_gradient([40.], [1.])
+print("Subtraction form:", np.logaddexp(0., 40.)-40., "tail form:", loss, "gradient:", dz)
+assert_allclose(loss, np.log1p(np.exp(-40.)), rtol=1e-14, atol=0.)
+assert_allclose(dz[0], -np.exp(-40.)/(1+np.exp(-40.)), rtol=1e-14, atol=0.)
+""",
+        ),
+        (
             "3. Split first; fit transformations on training data",
             r"""
 We compare versicolor with virginica, omitting the easily separated setosa class.
@@ -999,6 +1324,19 @@ plt.xlabel("x"); plt.ylabel("y"); plt.legend(); plt.show()
 print("Training MSE:",boost.loss_history_[0],"→",boost.loss_history_[-1])
 """,
         ),
+        (
+            "Why a stump predicts a mean residual",
+            r"""
+For a fixed left/right split, minimize $\sum_{i\in L}(r_i-a)^2+\sum_{i\in R}(r_i-b)^2$. Its two derivatives vanish at the two group means. With learning rate one, each group's residuals now sum to zero. Check a one-stump fit on four points. An unsplit mean predicts 2. Moving the threshold between the middle points gives leaf values 0 and 4 and removes the full training error. Generalization requires fresh observations.
+""",
+            r"""
+tiny_X = np.arange(4.)[:, None]
+tiny_y = np.array([0., 0., 4., 4.])
+stump = GradientBoostingRegressor(n_estimators=1, learning_rate=1.).fit(tiny_X, tiny_y)
+print("Intercept", stump.intercept_, "(feature, threshold, residual means)", stump.stumps_[0])
+assert_allclose(stump.predict(tiny_X), tiny_y)
+""",
+        ),
     ],
     "Custom logistic regression is binary; kNN/NB/trees support numeric multiclass labels. Tree and stump search is exhaustive and intended for small datasets. A single split is noisy. No test-set tuning, calibration guarantee, or out-of-distribution reliability is implied.",
     "1. Move scaling before splitting and explain why it leaks information.\n2. Compare models across stratified folds using pipelines.\n3. Add label noise and examine probabilities as well as accuracy.",
@@ -1054,6 +1392,29 @@ assert adjusted_rand_score(truth,model.labels_)>.95
 plt.scatter(X[:,0],X[:,1],c=model.labels_,s=16,cmap="viridis")
 plt.scatter(model.cluster_centers_[:,0],model.cluster_centers_[:,1],c="red",marker="x",s=100)
 plt.xlabel("Feature 1"); plt.ylabel("Feature 2"); plt.show()
+""",
+        ),
+        (
+            "Do more starts recover the generating groups?",
+            r"""
+Separate two sources of variation. Hold the sample fixed and try five independent k-means++ starts. Select the smallest inertia using features alone. Then draw another dataset. Each setting has six independent datasets, with the same three centers, component counts $(100,80,25)$ and within-component standard deviation either $0.4$ or $1.4$.
+
+Inertia measures distances to fitted centers. To score recovery of synthetic memberships, match cluster names to component labels by maximizing a contingency-table diagonal with SciPy assignment. This evaluation uses labels **after** selecting a fit. Larger budgets can only improve the best observed inertia. With overlapping components even the true centers cannot identify every generating label.
+""",
+            r"""
+from cml.studies import clustering_study
+rows = clustering_study()
+for sd in [.4, 1.4]:
+    group = [r for r in rows if r["sd"] == sd]
+    assert all(r["best_inertia"] <= r["first_inertia"] for r in group)
+    print("Component SD", sd, "within-dataset inertia ranges", [round(r["inertia_range"], 1) for r in group])
+    print("Matched accuracy (first, best inertia):",
+          [(round(r["first_accuracy"], 2), round(r["best_accuracy"], 2)) for r in group])
+    for r in group:
+        plt.plot([1, r["starts"]], [r["first_accuracy"], r["best_accuracy"]],
+                 "o-", color="tab:blue" if sd == .4 else "tab:orange", alpha=.55)
+plt.xticks([1, 5]); plt.xlabel("Starts considered"); plt.ylabel("Matched component accuracy")
+plt.title("Each line is one dataset · blue σ=.4, orange σ=1.4"); plt.show()
 """,
         ),
         (
@@ -1147,6 +1508,38 @@ assert np.linalg.eigvalsh(K).min()>-1e-10
 ridge=KernelRidge(alpha=.05,length_scale=.8).fit(X,y)
 plt.scatter(X[:,0],y,label="Data"); plt.plot(grid[:,0],ridge.predict(grid),label="Kernel ridge")
 plt.xlabel("x"); plt.ylabel("y"); plt.legend(); plt.show()
+""",
+        ),
+        (
+            "Derive conditioning by removing correlation",
+            r"""
+Stack the noisy training vector $y$ and latent test vector $f_*$ in one zero-mean Gaussian. Their covariance blocks are
+$$\begin{bmatrix}K_y & C\\ C^T & K_{**}\end{bmatrix},\qquad K_y=K(X,X)+\sigma_n^2 I,\quad C=K(X,X_*).$$
+Choose $B$ so that $u=f_*-By$ has zero covariance with $y$. Since $\mathrm{Cov}(u,y)=C^T-BK_y$, take $B=C^TK_y^{-1}$. Joint Gaussianity now makes $u$ independent of $y$. Thus $f_*|y=By+u$ has mean $By$ and covariance $K_{**}-BC$. This subtraction is the uncertainty removed by observing $y$. A new noisy measurement adds $\sigma_n^2$ on its own diagonal.
+
+**Worked exercise.** One training input and one identical query have prior variance 1 and sensor variance $1/4$. After observing 2, predict the latent signal. The signal gets weight $1/1.25$, giving mean 1.6 and variance 0.2. Separate the minute effect of the implementation's training jitter from the sensor variance. Then factor a two-observation block and reconstruct every package result.
+""",
+            r"""
+single = GaussianProcess(noise_variance=.25).fit([[0.]], [2.])
+m1, v1 = single.predict([[0.]], return_cov=True)
+assert_allclose([m1.item(), v1.item()], [1.6, .2], atol=2e-10)
+locations = np.array([[0.], [1.]])
+values = np.array([2., -1.])
+query = np.array([[.4], [1.5]])
+sensor_variance, jitter = .25, 1e-10
+Ky = rbf_kernel(locations, locations) + (sensor_variance+jitter)*np.eye(2)
+C = rbf_kernel(locations, query)
+L = np.linalg.cholesky(Ky)
+white_y = np.linalg.solve(L, values)
+V = np.linalg.solve(L, C)
+post_mean = V.T @ white_y
+post_cov = rbf_kernel(query, query) - V.T @ V
+print("Training factor\n", L, "\nWhitened observations", white_y, "\nVariance removed\n", V.T @ V)
+fitted_gp = GaussianProcess(noise_variance=sensor_variance, jitter=jitter).fit(locations, values)
+m, cov_latent = fitted_gp.predict(query, return_cov=True)
+_, cov_observed = fitted_gp.predict(query, return_cov=True, observation_noise=True)
+assert_allclose(post_mean, m); assert_allclose(post_cov, cov_latent, atol=1e-14)
+assert_allclose(cov_observed-post_cov, sensor_variance*np.eye(2), atol=1e-14)
 """,
         ),
         (
@@ -1250,6 +1643,20 @@ frequency,amplitude=amplitude_spectrum(signal,sample_rate)
 assert frequency[np.argmax(amplitude)]==7
 assert_allclose(amplitude[np.argmin(abs(frequency-7))],2,atol=1e-12)
 plt.plot(frequency,amplitude); plt.xlim(0,40); plt.xlabel("Frequency (Hz)"); plt.ylabel("Amplitude"); plt.show()
+""",
+        ),
+        (
+            "Worked exercise · two tones, one sampled signal",
+            r"""
+Sample at 20 Hz. At integer sample number $j$, $\cos(2\pi(20-7)j/20)=\cos(2\pi j-2\pi 7j/20)=\cos(2\pi 7j/20)$. A physical 13 Hz cosine and a 7 Hz cosine therefore give the same data. Increasing the FFT length with zeros only makes a denser frequency grid. To separate the tones at acquisition, use a sufficiently high sampling rate and a suitable analog antialiasing filter.
+""",
+            r"""
+time20 = np.arange(40)/20
+low = np.cos(2*np.pi*7*time20)
+high = np.cos(2*np.pi*13*time20)
+assert_allclose(low, high, atol=2e-14)
+freq, amp = amplitude_spectrum(high, 20)
+print("Peak from the sampled 13 Hz tone:", freq[amp.argmax()], "Hz")
 """,
         ),
         (
@@ -1390,6 +1797,21 @@ print("A posteriori value-error bound:",bound)
 assert np.max(abs(vi.values-np.array([9,10])))<=bound+1e-12
 """,
         ),
+        (
+            "Worked exercise · stop planning after three sweeps",
+            r"""
+At a short budget the oracle value is still known. Recompute the Bellman residual at the **returned** value. The last update history entry compares the preceding iterate with the returned one. Use both in the two-state example to see which quantity enters the posterior error bound for this specific iterate.
+""",
+            r"""
+short = value_iteration(P, R, gamma=.9, max_iter=3)
+TV = (R + .9*np.einsum("sak,k->sa", P, short.values)).max(axis=1)
+residual = np.linalg.norm(TV-short.values, np.inf)
+actual = np.linalg.norm(short.values-[9., 10.], np.inf)
+print("Last update", short.residuals[-1], "returned residual", residual,
+      "value error", actual, "bound", residual/(1-.9))
+assert actual <= residual/(1-.9)+1e-12
+""",
+        ),
     ],
     "Bandit rewards are stationary Bernoulli draws. MDPs are finite, fully observable, and discounted. Q-learning uses a supplied generative model and deterministic state-action rewards; no continuous control, deep RL, or multi-agent game solver is claimed.",
     "1. Change transition probabilities and explain the new policy.\n2. Compare bandit strategies over many seeds (chapter 20).\n3. Make gamma close to one and measure planning iteration counts.",
@@ -1407,6 +1829,35 @@ vectorized neural network with explicit matrix gradients. No deep-learning
 framework or GPU is required.
 """,
     [
+        (
+            "Walk the graph one edge at a time",
+            r"""
+Take $u=xy$, $v=u^2$ implemented as $u\cdot u$, and $s=v+u$. The graph forks at $u$ and joins at the output. Store a cotangent $\bar{w}=\partial s/\partial w$ for each node. The output seeds its own cotangent with one. An edge from parent $a$ to child $b$ carries the contribution $\bar b\,\partial b/\partial a$. Visit children before parents so every contribution to a child is available when it propagates.
+
+At $x=2,y=-1$, the addition contributes 1 directly to $\bar u$. Each operand of the multiplication contributes $u=-2$ more. Predict $\bar u$ and the two input derivatives. Removing a duplicate edge or overwriting an accumulated gradient gives a different answer.
+""",
+            r"""
+from cml.neural import Value
+nodes = {"x": Value(2.), "y": Value(-1.)}
+nodes["u"] = nodes["x"] * nodes["y"]
+nodes["v"] = nodes["u"] * nodes["u"]
+nodes["s"] = nodes["v"] + nodes["u"]
+# Each entry gives a parent and the local derivative at the saved forward value.
+parents = {"s": [("v", 1.), ("u", 1.)], "v": [("u", -2.), ("u", -2.)],
+           "u": [("x", -1.), ("y", 2.)]}
+adjoint = dict.fromkeys(nodes, 0.)
+adjoint["s"] = 1.
+for child in ["s", "v", "u"]:
+    for parent, local in parents[child]:
+        contribution = adjoint[child]*local
+        adjoint[parent] += contribution
+        print(child, "→", parent, "adds", contribution, "total", adjoint[parent])
+nodes["s"].backward()
+for name, node in nodes.items():
+    assert_allclose(node.grad, adjoint[name])
+assert_allclose([nodes["x"].grad, nodes["y"].grad], [3., -6.])
+""",
+        ),
         (
             "1. A graph with shared subexpressions",
             r"""
@@ -1428,23 +1879,44 @@ print("Output:",out.data,"autodiff:",[x.grad,y.grad],"finite differences:",numer
 """,
         ),
         (
-            "2. Matrix backpropagation",
+            "2. Build the matrix backward pass",
             r"""
-The network computes $H=\tanh(XW_1+b_1)$ and $z=HW_2+b_2$.
-For binary cross-entropy, $\partial L/\partial z=(\sigma(z)-y)/n$.
-Propagate this through the output matrix and the derivative $1-H^2$ of tanh.
-Checking every parameter on a tiny example catches transposes and scaling errors.
+With $n$ rows, $d$ features and $h$ hidden units, $S=XW_1+b_1$ and $H=\tanh S$ are $n\times h$. The output weights form a length-$h$ vector, giving one logit $z_i$ per row. For binary labels the mean cross-entropy is $\sum_i[\log(1+e^{z_i})-y_i z_i]/n$, so $\delta_i=(\sigma(z_i)-y_i)/n$. The mean contributes the factor $1/n$ exactly once.
+
+For a perturbation of $W_2$, $dz=H\,dW_2$, so $dL=\delta^TH\,dW_2$ and $\nabla W_2=H^T\delta$. The shared bias receives $\sum_i\delta_i$. Distribute each $\delta_i$ across hidden units with $W_2^T$ and multiply elementwise by $1-H^2$ to get $D$. Then $dS=X\,dW_1+db_1$ gives $\nabla W_1=X^TD$ and $\nabla b_1=\sum_iD_{i,:}$. Summing over rows is the matrix counterpart of accumulation at a shared scalar node.
+
+**Worked check.** Use two rows and two hidden units with unequal inputs and weights. Print the gradient of every block. Perturb every entry, including both biases, and evaluate an independent forward loss. A single directional derivative could miss compensating errors.
 """,
-            """
-X=rng.normal(size=(6,2)); y=np.array([0,1,0,1,0,1])
-parameters=(rng.normal(size=(2,3)),rng.normal(size=3),rng.normal(size=3),np.array(.1))
-flat=np.concatenate([p.ravel() for p in parameters])
-def unpack(z): return z[:6].reshape(2,3),z[6:9],z[9:12],z[12]
-numeric=finite_gradient(lambda z:mlp_loss_gradient(unpack(z),X,y)[0],flat)
-loss,gradients=mlp_loss_gradient(parameters,X,y)
-analytic=np.concatenate([g.ravel() for g in gradients])
-assert_allclose(analytic,numeric,atol=1e-8)
-print("Maximum gradient discrepancy:",np.max(abs(analytic-numeric)))
+            r"""
+from scipy.special import expit
+X = np.array([[1., -.4], [-.3, .8]])
+y = np.array([1., 0.])
+W1 = np.array([[.3, -.9], [.4, .2]])
+b1 = np.array([.1, -.2])
+W2 = np.array([.7, -.4])
+b2 = np.array(.05)
+params = (W1, b1, W2, b2)
+H = np.tanh(X@W1+b1)
+delta = (expit(H@W2+b2)-y)/len(y)
+D = delta[:, None]*W2*(1-H**2)
+blocks = (X.T@D, D.sum(axis=0), H.T@delta, delta.sum())
+print("Hidden activations\n", H, "\nOutput deltas", delta, "\nHidden deltas\n", D)
+def loss_only(z):
+    hidden = np.tanh(X @ z[:4].reshape(2, 2) + z[4:6])
+    signed_logit = (2*y-1)*(hidden @ z[6:8] + z[8])
+    return np.logaddexp(0., -signed_logit).mean()
+flat = np.concatenate([p.ravel() for p in params])
+numeric = finite_gradient(loss_only, flat)
+value, package = mlp_loss_gradient(params, X, y)
+assert_allclose(loss_only(flat), value)
+start = 0
+for name, manual, packaged in zip(["W1", "b1", "W2", "b2"], blocks, package):
+    numerical = numeric[start:start+manual.size].reshape(manual.shape)
+    print(name, "gradient", manual, "max difference", np.max(abs(manual-numerical)))
+    assert_allclose(manual, packaged, rtol=1e-12, atol=1e-14)
+    assert_allclose(manual, numerical, rtol=1e-7, atol=1e-9)
+    start += manual.size
+assert start == len(flat)
 """,
         ),
         (
@@ -1566,6 +2038,19 @@ for process_variance in [.00001,.1]:
 plt.xlabel("Time"); plt.ylabel("Position error"); plt.legend(); plt.show()
 """,
         ),
+        (
+            "Check sensor improvement across trajectories",
+            r"""
+Repeat the original constant-velocity experiment on 24 independently seeded sensor noise sequences. Each sequence gives one raw and one filtered RMSE on the **same observations**. Estimate the mean difference and its Monte Carlo standard error from 24 paired differences. Variation here is over sensor noise at a fixed motion law. The velocity-change experiment above addresses a different source of error.
+""",
+            r"""
+gains = []
+for child in np.random.SeedSequence(42).spawn(24):
+    path = tracking(seed=child)
+    gains.append(path["raw_rmse"] - path["filtered_rmse"])
+print("Paired RMSE reduction", np.mean(gains), "MCSE", np.std(gains, ddof=1)/np.sqrt(len(gains)))
+""",
+        ),
     ],
     "This is a simulated one-dimensional tracking problem. It does not validate a real sensor. Model mismatch, correlated sensor noise, and nonlinear dynamics can invalidate the Gaussian filter assumptions.",
     "1. Insert missing observations and inspect uncertainty growth.\n2. Evaluate error over 30 seeds.\n3. Add acceleration to the state and derive a new transition matrix.",
@@ -1575,14 +2060,16 @@ plt.xlabel("Time"); plt.ylabel("Position error"); plt.legend(); plt.show()
 chapter(
     16,
     "case_parameter_estimation",
-    "Case study: infer a physical parameter",
+    "Case study: identify a decay law from noisy measurements",
     r"""
 **Question:** what decay rate generated noisy observations of a dynamical system?
 
 We combine differential equations, optimization, statistical modeling, and
 identifiability. The forward model is $y'=-ky$ with known $y(0)=1$.
-The unknown parameter k is positive. Synthetic observations let us compare the
-estimated value with the generating value.
+Use this known-start case to check the inverse calculation. Then fit both the
+initial amplitude and rate, compare measurement schedules, and predict the last
+ten observations. The flagship experiment asks whether a tighter integration
+grid could fix a rate estimate that is wrong because the sensor has a baseline.
 """,
     [
         (
@@ -1650,9 +2137,121 @@ plt.scatter(t,residual); plt.axhline(0,color="black"); plt.xlabel("Time"); plt.y
 print("Residual standard deviation:",residual.std(ddof=1))
 """,
         ),
+        (
+            "5. Recover an unknown amplitude and rate",
+            r"""
+Set the measurement mean to $m(t)=A e^{-kt}$ and observe $y_i=m(t_i)+\epsilon_i$ with independent $\epsilon_i\sim N(0,0.04^2)$. This time $A$ and $k$ are both unknown. Set aside the final ten of 31 equally spaced observations before fitting. Only times 0 through 4 enter the objective. Times 4.2 through 6 test extrapolation.
+
+The residual vector supplied to SciPy is $(m-y)/\sigma$. At a fixed $k$, minimizing squared residuals over $A$ is a **linear** least-squares problem. With $g_i=e^{-kt_i}$ its solution is $\hat A(k)=g^Ty/(g^Tg)$. Profile out the amplitude, minimize the remaining scalar function, and compare with the joint solver. This provides a second route to the same estimate.
+""",
+            r"""
+from scipy.optimize import minimize_scalar
+from cml.inverse import decay_curve, decay_sensitivity, decay_replications
+joint = result["joint"]
+times, train, sigma = joint["time"], joint["train"], joint["sigma"]
+clean = joint["scenarios"]["clean"]
+t_fit, y_fit = times[train], clean["observations"][train]
+def amplitude_at(rate):
+    g = np.exp(-rate*t_fit)
+    return (g @ y_fit)/(g @ g)
+def profiled_sse(rate):
+    return np.sum((amplitude_at(rate)*np.exp(-rate*t_fit)-y_fit)**2)
+profile = minimize_scalar(profiled_sse, bounds=(.05, 2.), method="bounded", options={"xatol": 1e-11})
+assert profile.success
+assert_allclose([amplitude_at(profile.x), profile.x], clean["parameters"], atol=2e-7)
+print("Joint estimate [A,k]", clean["parameters"], "pointwise parameter intervals\n", joint["parameter_interval"])
+print("Train RMSE", clean["train_rmse"], "future measurement RMSE", clean["test_rmse"])
+""",
+        ),
+        (
+            "6. Which measurements distinguish the parameters?",
+            r"""
+The columns of the sensitivity matrix $J$ are $\partial_A m=e^{-kt}$ and $\partial_k m=-At e^{-kt}$. At $t=0$ the rate column vanishes. At any single positive time, infinitely many pairs have the same $Ae^{-kt}$. Several distinct times can give full rank while leaving a long, nearly flat likelihood valley.
+
+Compare designs with **21 measurements each**, using $J\,\mathrm{diag}(A,k)/\sigma$. A unit vector in this matrix's parameter coordinates means a combination of fractional changes in $A$ and $k$. Its smallest singular value measures the least detectable direction in noise units. Weak information can result from almost parallel sensitivity columns or from signals that are all small. Examine the singular values themselves as well as their ratio.
+
+Locally, perturbing the fit gives $\delta y\approx J\delta\theta$. The interior Gaussian linearization gives $\mathrm{Cov}(\hat\theta)\approx\sigma^2(J^TJ)^{-1}$. The package computes this covariance through the SVD of the whitened Jacobian. Curvature, bounds, dependent errors and uncertain noise scale all affect its interpretation.
+""",
+            r"""
+for name, metrics in joint["designs"].items():
+    print(name, "singular values", metrics["singular_values"], "condition", metrics["condition"])
+theta = clean["parameters"]
+J = decay_sensitivity(t_fit, theta)
+assert_allclose(J.T @ J @ clean["covariance"], sigma**2*np.eye(2), atol=1e-12)
+a_grid = np.linspace(theta[0]-.12, theta[0]+.12, 80)
+k_grid = np.linspace(theta[1]-.12, theta[1]+.12, 80)
+aa, kk = np.meshgrid(a_grid, k_grid)
+predicted = aa[..., None]*np.exp(-kk[..., None]*t_fit)
+delta_sse = (np.sum((predicted-y_fit)**2, axis=2)/sigma**2 - clean["weighted_sse"])
+curves = plt.contour(aa, kk, delta_sse, levels=[1., 2.30, 5.99, 10.])
+plt.clabel(curves); plt.scatter(*theta, label="Fit"); plt.scatter(*joint["truth"], marker="x", label="Truth")
+plt.xlabel("Amplitude A"); plt.ylabel("Rate k"); plt.title("Increase in weighted training SSE"); plt.legend(); plt.show()
+""",
+        ),
+        (
+            "7. Separate discretization bias from sampling variation",
+            r"""
+Keep the observations fixed, change the forward model, and refit. The first error below compares a solver trajectory at the **true parameters** with the analytic curve. The second compares an estimated rate with the **analytic-model estimate on the same data**. Their units and their meanings differ.
+
+**Worked prediction.** On a uniform grid, Euler decay multiplies by $1-k_E h$ per step. Matching the fitted analytic curve at observation times requires $1-k_E h=e^{-\hat k h}$. Thus $k_E=(1-e^{-\hat k h})/h$, smaller than $\hat k$. Refining $h$ removes this effect. It cannot average away the measurement noise. Compare this rate shift to the fitted rate's local standard error.
+""",
+            r"""
+rate = theta[1]
+print("method     h    RHS calls/trajectory    max state error    fitted rate shift")
+for row in joint["grid_study"]:
+    print("{method:5} {step:7.3f} {rhs_calls_per_forward:18} {max_forward_error:18.3g} {rate_shift_from_exact_fit:18.3g}".format(**row))
+    if row["method"] == "euler":
+        k_euler = -np.expm1(-rate*row["step"])/row["step"]
+        assert_allclose(row["rate_shift_from_exact_fit"], k_euler-rate, atol=2e-7)
+print("Rate standard error from noisy data:", np.sqrt(clean["covariance"][1, 1]))
+""",
+        ),
+        (
+            "8. Look for a missing mechanism on future measurements",
+            r"""
+Introduce a constant sensor offset of 0.18 and reuse the noise realization. An exponential forced to decay to zero can mimic an offset by slowing its fitted decay. Predeclare two fits on these altered measurements, $A e^{-kt}$ and $A e^{-kt}+c$. Both use the same 21 training observations. Compare them once on the ten later measurements. A positive mean future residual means that the forecasts were too low.
+
+For the model with a sensor term, the approximate pointwise *future-observation* half-width is $1.96\sqrt{j_*^T\widehat{\mathrm{Cov}}(\hat\theta)j_*+\sigma^2}$. The noise term represents a new measurement. Residual structure can suggest an omitted mechanism, but a constant baseline is only one explanation. The simulated ground truth lets us test that explanation here.
+""",
+            r"""
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+observed = joint["scenarios"]["modeled_offset"]["observations"]
+axes[0].scatter(times[train], observed[train], s=18, color="black", label="Fit data")
+axes[0].scatter(times[~train], observed[~train], s=28, facecolors="none", edgecolors="black", label="Held out")
+for name in ["unmodeled_offset", "modeled_offset"]:
+    case = joint["scenarios"][name]
+    label = "Zero baseline" if name == "unmodeled_offset" else "Fitted baseline"
+    axes[0].plot(times, case["prediction"], label=label)
+    axes[1].plot(times, observed-case["prediction"], ".-", label=label)
+    print(label, "parameters", case["parameters"], "future RMSE", case["test_rmse"],
+          "mean future residual", case["test_mean_residual"])
+case = joint["scenarios"]["modeled_offset"]
+half = case["observation_half_width"]
+axes[0].fill_between(times[~train], (case["prediction"]-half)[~train], (case["prediction"]+half)[~train], color="tab:orange", alpha=.18, label="95% future observation")
+for ax in axes:
+    ax.axvline(4., color="grey", linestyle=":"); ax.set_xlabel("Time"); ax.legend(fontsize=8)
+axes[0].set_ylabel("Measurement"); axes[1].axhline(0, color="black", lw=1); axes[1].set_ylabel("Observed minus predicted")
+plt.tight_layout(); plt.show()
+""",
+        ),
+        (
+            "9. Repeat the entire observation experiment",
+            r"""
+Draw 24 complete, independent noise vectors. Compare the between-fit standard deviation of each estimate to the average local standard error. Count how often its marginal nominal 95% interval contains the true parameter. Even an exactly calibrated procedure would have a coverage-fraction standard deviation of $\sqrt{0.95(0.05)/24}\approx0.044$. A small replication count has little power to establish calibration.
+
+Within each replication compare both sensor models on the same future observations. Across replications compute the standard error of their **paired difference in test MSE**. This quantifies simulation uncertainty for the specified design. The extended profile runs 200 independent datasets.
+""",
+            r"""
+repeat = decay_replications()
+print("Mean estimates", repeat["mean_estimate"], "generating values", repeat["truth"])
+print("Between-dataset SD", repeat["between_fit_sd"], "mean reported SE", repeat["mean_local_se"])
+print("Interval hits", repeat["interval_hits"], "out of", repeat["repeats"])
+print("Future MSE reduction from fitting c:", repeat["paired_test_mse_gain"], "MCSE:", repeat["paired_gain_mcse"])
+""",
+        ),
     ],
-    "Only one parameter and a known initial state are fitted. The synthetic noise is IID Gaussian. Discretization error, unknown noise, competing mechanisms, and sparse observations complicate real parameter estimation.",
-    "1. Fit only early observations and compare the objective profile.\n2. Treat the initial state as a second unknown.\n3. Repeat with a deliberately coarse Euler solver and measure parameter bias.",
+    "The one-rate anchor fixes the initial state. The joint study estimates initial amplitude and rate, with a third sensor parameter in one model. Local intervals assume a correct mean, known IID Gaussian measurement noise, and an interior identifiable fit. Results depend on the fixed observation schedule.",
+    "1. Keep 21 measurements and move the observation window. Which fractional parameter direction becomes weak?\n2. Double the sensor noise and compare between-fit spread to reported intervals.\n3. Replace the constant offset with a drifting sensor and inspect future residuals.",
     "experiments",
 )
 
@@ -1731,6 +2330,21 @@ assert w@selection<=C
 assert v@selection==integer
 """,
         ),
+        (
+            "Worked exercise · certify the upper bound by hand",
+            r"""
+A unit of resource has a shadow price $\lambda\geq0$. For any feasible selection, its value is bounded above by $\lambda C+\sum_i\max(0,v_i-\lambda w_i)$. This follows by charging $\lambda$ per used unit and allowing every profitable remainder up to one item. Choose the value-to-weight ratio of the item the LP takes fractionally. Compare the resulting bound to the solver and to the best integer packing.
+""",
+            r"""
+w, v, cap = result["weights"], result["values"], result["capacity"]
+fraction = result["fractional_solution"]
+j = np.flatnonzero((fraction > 1e-10) & (fraction < 1-1e-10)).item()
+price = v[j]/w[j]
+upper = price*cap + np.maximum(0, v-price*w).sum()
+print("Price", price, "upper bound", upper, "integer gap", upper-result["integer_value"])
+assert_allclose(upper, result["fractional_value"])
+""",
+        ),
     ],
     "Values and resource costs are deterministic inputs. This case does not model fairness, uncertainty, dependencies between projects, or strategic behavior. General LP uses SciPy/HiGHS; integer knapsack is custom dynamic programming.",
     "1. Add a mandatory project and reformulate the remaining capacity.\n2. Add uncertainty in item values and compare decisions across scenarios.\n3. Construct a case where rounding the LP solution fails.",
@@ -1784,30 +2398,53 @@ plt.ylim(.3,1); plt.ylabel("Test accuracy and bootstrap interval"); plt.legend()
 """,
         ),
         (
-            "3. Test a structural hypothesis on training data",
+            "3. Select the representation before final scoring",
             r"""
-Adding the interaction $x_1x_2$ lets a linear logit represent the true model.
-We evaluate that hypothesis using cross-validation confined to a training
-partition. After choosing the representation, compare the fitted model on the
-untouched test partition. The demonstration derives the interaction from the
-known generator; discovering it after repeatedly inspecting test results would leak.
+Start with the same 400 training rows as the fixed baselines. Compare two predeclared representations: the four raw inputs and the same inputs plus $x_1x_2$. This hypothesis comes from the generator. Inside each of four stratified folds, fit the feature means and scales only on the other three folds. Score the held-out fold by Brier loss. Pool all 400 out-of-fold losses, choose the lower mean (raw wins a tie), refit on all training data, and then predict the 200 test probabilities.
+
+The strict separation can be read from the API: the selection function receives training labels and **unlabeled** query rows. The variance across the four folds is a poor uncertainty estimate for the final score because their training sets overlap. Use independent complete datasets for that question.
 """,
-            """
-from sklearn.model_selection import train_test_split,StratifiedKFold,cross_val_score
+            r"""
+selection = result["selection"]
+print("Training-only out-of-fold Brier scores", selection["cv_brier"])
+print("Selected", selection["selected"], "held-out Brier", selection["test_brier"],
+      "held-out accuracy", selection["test_accuracy"])
+assert selection["selected"] == min(selection["cv_brier"], key=selection["cv_brier"].get)
+yb, p = result["y_test"], selection["probability"]
+assert_allclose(np.mean((yb-p)**2), selection["test_brier"])
+""",
+        ),
+        (
+            "Check a training fold with an external pipeline",
+            r"""
+Reconstruct one of the four splits and independently fit the interaction logit with scikit-learn. The training transform appends the same product and scales on this fold only. Our objective uses mean loss plus $\alpha\|w\|^2/2$. For sklearn's sum-loss convention the matching inverse regularization is $C=1/(n_{\rm fit}\alpha)$. Compare validation probabilities before any final test score is involved. A matched-estimator check investigates the implementation. The comparison across independent datasets later addresses predictive performance.
+""",
+            r"""
+from cml.experiments import classification_split
+from cml.supervised import LogisticRegression as LabLogit, Standardizer
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler,PolynomialFeatures
-from sklearn.linear_model import LogisticRegression
-local=np.random.default_rng(12)
-X=local.normal(size=(800,4)); y=(local.random(800)<1/(1+np.exp(-3*X[:,0]*X[:,1]))).astype(int)
-A,B,ya,yb=train_test_split(X,y,test_size=.25,stratify=y,random_state=42)
-baseline=make_pipeline(StandardScaler(),LogisticRegression())
-interactions=make_pipeline(PolynomialFeatures(degree=2,interaction_only=True,include_bias=False),StandardScaler(),LogisticRegression())
-cv=StratifiedKFold(5,shuffle=True,random_state=42)
-for name,model in [("Raw",baseline),("Interactions",interactions)]:
-    scores=cross_val_score(model,A,ya,cv=cv)
-    model.fit(A,ya)
-    print(name,"training CV:",scores.mean(),"test:",model.score(B,yb))
-assert interactions.score(B,yb)>baseline.score(B,yb)
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from sklearn.linear_model import LogisticRegression as ReferenceLogit
+X_fit, y_fit, _, _ = classification_split(42)
+fold = np.empty(len(y_fit), dtype=int)
+for label in [0, 1]:
+    fold[y_fit == label] = np.arange(np.sum(y_fit == label)) % 4
+def features(X):
+    return np.column_stack([X, X[:, 0]*X[:, 1]])
+reference_scores = []
+for i in range(4):
+    keep = fold != i
+    ref = make_pipeline(FunctionTransformer(features), StandardScaler(),
+                        ReferenceLogit(C=1/(keep.sum()*.01), tol=1e-10, max_iter=1000))
+    ref.fit(X_fit[keep], y_fit[keep])
+    held = ref.predict_proba(X_fit[~keep])[:, 1]
+    reference_scores.extend((held-y_fit[~keep])**2)
+    if i == 0:
+        scaler = Standardizer().fit(features(X_fit[keep]))
+        own = LabLogit().fit(scaler.transform(features(X_fit[keep])), y_fit[keep])
+        assert_allclose(held, own.predict_proba(scaler.transform(features(X_fit[~keep])))[:, 1], atol=3e-6)
+assert_allclose(np.mean(reference_scores), selection["cv_brier"]["interaction"], atol=2e-6)
+print("Pooled out-of-fold reference Brier:", np.mean(reference_scores))
 """,
         ),
         (
@@ -1818,15 +2455,33 @@ bins. Each point can have substantial sampling error; empty bins are omitted.
 This diagnostic does not turn an observational classifier into a causal model.
 """,
             """
-p=interactions.predict_proba(B)[:,1]
 for lo in np.arange(0,1,.2):
     mask=(p>=lo)&(p<lo+.2)
     if mask.any(): plt.scatter(p[mask].mean(),yb[mask].mean(),s=mask.sum()*2)
 plt.plot([0,1],[0,1],"k--"); plt.xlabel("Mean predicted probability"); plt.ylabel("Observed frequency"); plt.show()
 """,
         ),
+        (
+            "5. Repeat fitting and selection on independent data",
+            r"""
+A test-set bootstrap holds a single trained classifier fixed. To include training and selection variability, regenerate 600 observations, split, select, refit and evaluate in every replication. Pair all models within a replication by scoring the same 200 held-out labels. Compare a training-prevalence forecast, a raw logit, the selected logit, and an oracle using the known conditional probability. The oracle is available only to the simulator. It minimizes *expected* Brier loss and can lose on a finite test set.
+
+The dots below are whole-experiment outcomes. Their spread describes performance variation across datasets. The standard error of the paired gain divides its across-dataset standard deviation by the square root of 12. The extended profile repeats this 80 times with the same generator and model choices.
+""",
+            r"""
+from cml.experiments import classifier_replications
+rep = classifier_replications()
+for j, name in enumerate(rep["columns"]):
+    scores = rep["test_brier"][:, j]
+    plt.scatter(np.full(len(scores), j), scores, alpha=.6)
+    print(name, "mean held-out Brier", scores.mean(), "across-run SD", scores.std(ddof=1))
+plt.xticks(range(4), rep["columns"]); plt.ylabel("Held-out Brier per dataset"); plt.show()
+print("Selection counts:", np.unique(rep["selected"], return_counts=True))
+print("Raw minus selected Brier:", rep["mean_paired_gain"], "paired MCSE:", rep["paired_gain_mcse"])
+""",
+        ),
     ],
-    "Synthetic IID data isolate mechanisms but cannot establish deployment performance. Test intervals omit training-set variability. The calibration plot is coarse. Real temporal or grouped data require splits that respect those dependencies.",
+    "Synthetic IID data isolate mechanisms but cannot establish deployment performance. The fixed-model bootstrap omits training variability. Whole-experiment replications include training and test sampling under this generator. The calibration plot is coarse. Real temporal or grouped data require splits that respect those dependencies.",
     "1. Increase irrelevant features and compare kNN degradation.\n2. Repeat the entire training process over several splits.\n3. Replace IID splitting with a temporal shift and inspect performance.",
     "experiments",
 )
@@ -1910,6 +2565,20 @@ print("Illustrative costs:",total,"best tested rate:",result["service_rates"][be
 assert np.isfinite(total).all()
 """,
         ),
+        (
+            "How large is the cost difference?",
+            r"""
+Focus on a prespecified comparison between service rates 1.2 and 1.5. The eight simulation runs at one rate are independent of the eight at the other. The estimated variance of their mean-cost difference is the **sum** of the two squared replication standard errors. Compare the estimated difference to a difference computed directly from equilibrium theory. Selecting the lowest observed cost among all four rates can make its estimated cost look optimistic. A prespecified pair or fresh evaluation runs answer a clearer question.
+""",
+            r"""
+i, j = 1, 2
+delta = total[i] - total[j]
+se_diff = np.hypot(result["replication_se"][i], result["replication_se"][j])
+theory_cost = capacity_cost + result["theory_wait"]
+print("Cost(1.2) minus cost(1.5)", delta, "MCSE", se_diff,
+      "steady-state comparison", theory_cost[i]-theory_cost[j])
+""",
+        ),
     ],
     "Single server, FCFS, infinite waiting room, Poisson arrivals, exponential service, and stationary rates are assumed. Near saturation, warmup and run length need much more care. Eight replications illustrate uncertainty, not a universal precision standard.",
     "1. Increase arrival rate toward service rate and inspect variability.\n2. Compare multiple warmup lengths.\n3. Change service-time distribution and explain why M/M/1 theory no longer applies.",
@@ -1990,6 +2659,19 @@ for successes,failures in [(3,2),(30,20)]:
 plt.xlabel("Arm success probability"); plt.ylabel("Posterior density"); plt.legend(); plt.show()
 """,
         ),
+        (
+            "How much precision do twenty runs buy?",
+            r"""
+The distribution of final regret answers what might happen in one run. The uncertainty of its estimated *mean* shrinks with the number of independent runs. Compute both quantities, retaining the originally specified horizon and reward gaps. The theoretical uniform-choice baseline costs no simulation budget. A larger separation between strategies on this single environment cannot establish an ordering at other horizons or arm gaps.
+""",
+            r"""
+for name, metrics in result["results"].items():
+    regret = metrics["final_regret"]
+    spread = regret.std(ddof=1)
+    print(name, "single-run SD", round(spread, 2), "mean-regret MCSE", round(spread/np.sqrt(len(regret)), 2),
+          "uniform expected regret", round(uniform_regret, 2))
+""",
+        ),
     ],
     "The environment is stationary, rewards are Bernoulli, and actions have no delayed state effects. This experiment is not sufficient to select a policy for nonstationary, constrained, or safety-critical deployment. Twenty repeats provide an illustrative distribution.",
     "1. Reduce the gap between the best two arms.\n2. Change the horizon and compare rankings.\n3. Make rewards nonstationary and investigate why accumulated counts become problematic.",
@@ -1997,11 +2679,33 @@ plt.xlabel("Arm success probability"); plt.ylabel("Posterior density"); plt.lege
 )
 
 
-if __name__ == "__main__":
-    import json
+def lesson_source(nb):
+    return nb.metadata.cml, [(c.id, c.cell_type, c.source) for c in nb.cells]
 
-    (ROOT / "docs").mkdir(exist_ok=True)
-    (ROOT / "docs" / "notebook_catalog.json").write_text(
-        json.dumps(CATALOG, indent=2) + "\n", encoding="utf-8"
-    )
-    print(f"Generated {len(CATALOG)} notebooks in {NOTEBOOKS}")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="compare sources without changing outputs")
+    args = parser.parse_args()
+    catalog = [[name, nb.metadata.cml.title] for name, nb in LESSONS.items()]
+    catalog_path = ROOT / "docs" / "notebook_catalog.json"
+    if args.check:
+        if json.loads(catalog_path.read_text(encoding="utf-8")) != catalog:
+            raise SystemExit("Catalog differs from generator")
+        if {p.name for p in NOTEBOOKS.glob("*.ipynb")} != LESSONS.keys():
+            raise SystemExit("Notebook inventory differs from generator")
+        for name, nb in LESSONS.items():
+            saved = nbf.read(NOTEBOOKS / name, as_version=4)
+            if lesson_source(saved) != lesson_source(nb):
+                raise SystemExit(f"Generated source differs in {name}")
+        print(f"Verified sources of {len(LESSONS)} notebooks and catalog")
+        return
+    NOTEBOOKS.mkdir(exist_ok=True)
+    for name, nb in LESSONS.items():
+        nbf.write(nb, NOTEBOOKS / name)
+    catalog_path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+    print(f"Generated {len(LESSONS)} notebooks in {NOTEBOOKS}")
+
+
+if __name__ == "__main__":
+    main()

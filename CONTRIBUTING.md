@@ -32,3 +32,7 @@ use fixed seeds and broad scientific tolerances, not exact sampled decimals.
 MathJax assets are vendored for offline reading. Updating them requires preserving
 their license and rechecking formula rendering. No task in this project requires
 publishing to GitHub, paid APIs, GPU access, or user credentials.
+
+Run `python scripts/build_notebooks.py --check` to compare delivered lesson inputs and the catalog with the generator without clearing outputs. A change to a replicated study belongs in `cml.studies`, `cml.inverse` or `cml.experiments` so the CLI, profile runner and notebooks use the same computation. Regenerate both the case and study JSON after changing a design. Record its seed, independent unit and work budget in the experiment guide.
+
+The release builder takes selected project files and the MathJax TeX/SVG renderer used by the book. Keep the asset licenses and test the extracted edition with external requests blocked when changing renderer configuration. The validation report gives the wheel-only and extracted-archive checks used for this revision.
