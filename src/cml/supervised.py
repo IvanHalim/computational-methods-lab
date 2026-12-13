@@ -4,6 +4,7 @@ import numpy as np
 from scipy.special import expit, logsumexp
 from ._validation import array, xy, fitted, integer, positive
 from .optimization import minimize
+from .numerics import binary_logit_loss_gradient
 
 
 class Standardizer:
@@ -58,8 +59,9 @@ def logistic_loss_gradient(weights, X, y, alpha=0.0):
     z = X @ weights
     penalty = weights.copy()
     penalty[0] = 0
-    loss = np.mean(np.logaddexp(0, z) - y * z) + alpha / 2 * (penalty @ penalty)
-    gradient = X.T @ (expit(z) - y) / len(y) + alpha * penalty
+    cross_entropy, dz = binary_logit_loss_gradient(z, y)
+    loss = cross_entropy + alpha / 2 * (penalty @ penalty)
+    gradient = X.T @ dz + alpha * penalty
     return float(loss), gradient
 
 

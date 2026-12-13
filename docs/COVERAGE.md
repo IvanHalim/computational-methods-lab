@@ -1,44 +1,33 @@
 # Coverage and implementation depth
 
-Every numbered area has an executable notebook with checks. **Custom** means
-the algorithm's control flow and updates are implemented in this repository;
-it can still use NumPy arithmetic and SciPy distribution primitives.
-**Primitive** means a named numerical kernel is delegated to NumPy/SciPy.
-**Reference** means the chapter teaches and exercises an external estimator or
-solver without claiming its implementation as original project code.
+Each row distinguishes a procedure a reader can reconstruct, a mathematical model assembled from numerical primitives, and work delegated to an external implementation. A name in the final column identifies the actual boundary of the exercise. The numbered HTML chapters include executable checks and links to the corresponding source module.
 
-| Area | Custom implementations | Primitives / reference examples | Verification |
+| Chapter | Update or algorithm implemented here | Model or calculation assembled here | Delegated operation or external reference |
 |---|---|---|---|
-| 01 Numerical foundations | Kahan summation, stable real quadratic roots, relative error, finite differences | Float64 limits, Hilbert matrices, condition numbers | fsum, root identities, analytic gradients |
-| 02 Linear algebra | Partial-pivot Gaussian elimination, modified Gram–Schmidt, conjugate gradient | LU, Cholesky, symmetric eigendecomposition, SVD, least squares | Reconstruction, orthogonality, residuals, NumPy solves |
-| 03 Calculus/dynamics | Bisection, trapezoid/Simpson quadrature, Euler/RK4, explicit 1D heat equation | Analytic benchmark solutions | Convergence order, exact integrals, heat solution, stability rejection |
-| 04 Statistics | Welford moments, known-sigma interval, percentile bootstrap, permutation test | Normal/binomial distributions and quantiles | Exact formulas, coverage experiment, reproducibility |
-| 05 Optimization | Armijo gradient/Newton descent, box projection, heavy-ball momentum | SciPy BFGS | Quadratic minima, objective descent, constraint stationarity |
-| 06 Discrete methods | Dijkstra, 0/1 knapsack, Held–Karp TSP, two-opt | Linear assignment | Exhaustive small tours, feasibility, known optima |
-| 07 Simulation | Monte Carlo integration, antithetic pairing, finite Markov simulation, Brownian paths, M/M/1 event simulation | Linear solve for stationary distribution | Known moments, stationary identities, queue theory |
-| 08 Bayesian inference | Beta-binomial update, uniform-envelope rejection, symmetric random-walk MH, Gaussian Gibbs, bounded slice sampling, ACF/ESS, analytic Gaussian mean-field solution | Distribution PDFs/quantiles, precision solve | Posterior parameters, target moments, autocorrelation, covariance |
-| 09 Supervised learning | Standardizer, ridge model assembly, logistic regression, kNN, Gaussian NB, CART-style tree, stump boosting; Adaline update in notebook | lstsq primitive; random forest, SVM, perceptron references | Gradients, held-out scores, probability normalization, reference predictions |
-| 10 Unsupervised learning | PCA model assembly, k-means++, Lloyd iteration, scalar Gaussian-mixture EM | SVD primitive; DBSCAN, Isolation Forest, supervised LDA comparison | Reconstruction/subspaces, monotonic objectives, label-invariant agreement |
-| 11 Kernels/probabilistic models | RBF, kernel ridge, exact GP posterior, expected improvement, finite-grid BO loop | Cholesky/triangular solves; SciPy hyperparameter optimization; sklearn GP reference | Same-model posterior/covariance agreement, PSD, EI limits |
-| 12 Time series/signals | Spectrum normalization, trailing average, AR model/forecast, Joseph-form Kalman update | FFT and least-squares primitives | Known amplitudes, AR coefficients, scalar filter solution |
-| 13 Decisions | Epsilon-greedy, UCB, Thompson sampling, value/policy iteration, tabular Q-learning | Linear policy-evaluation solve | Analytic values, Bellman residuals, regret identity, learned policy |
-| 14 Neural computation | Scalar reverse-mode graph, vectorized binary MLP/backpropagation | NumPy matrix operations and sigmoid primitive | Finite differences for all MLP parameters, shared-node autodiff, nonlinear fit |
+| 01 · Floating point | Compensated summation, stable quadratic roots, coordinatewise central differences | Normwise error, derivative error budget, sensitivity to a right-hand-side perturbation | Python `math.fsum`, SciPy Hilbert matrix, NumPy condition number and solve |
+| 02 · Linear algebra | Partial-pivot elimination and back substitution, modified Gram–Schmidt with optional second pass, conjugate gradients with optional Jacobi scaling | QR least squares, scaled tridiagonal SPD experiment | LU in SciPy. Householder QR, Cholesky, eigendecomposition, SVD and least squares in NumPy. The package performs a dense Cholesky check before CG |
+| 03 · Calculus and dynamics | Bracketed bisection, composite trapezoid and Simpson, Euler, four-stage RK4, explicit FTCS diffusion | Scalar decay and zero-boundary heat model, observed orders and evaluation counts | Elementary functions supply exact integrals and trajectories. SciPy quadrature supplies an independent test |
+| 04 · Statistics | Welford moments, IID percentile bootstrap, two-sided Monte Carlo permutation test | Known-sigma normal-mean interval, repeated coverage | SciPy probability masses, quantiles and exact binomial interval |
+| 05 · Optimization | Armijo backtracking, gradient and Newton updates, projection onto a box, heavy-ball momentum | Diagonal quadratic, finite-difference gradient check, coordinate rescaling | NumPy solves the Newton system. SciPy BFGS is an external optimizer |
+| 06 · Discrete methods | Dijkstra, 0/1 knapsack with reconstruction, Held–Karp, two-opt segment reversals | Graph, capacity and tour formulations | SciPy assignment and pairwise distances. Exhaustive small tours serve as a test oracle |
+| 07 · Simulation | Uniform Monte Carlo integration, antithetic pairing and pair-based SE, finite-chain simulation, Brownian increments, M/M/1 events | Stationary distribution from balance and normalization equations | NumPy least squares for the balance equations and RNG primitives for draws |
+| 08 · Bayesian inference | Uniform-envelope rejection, symmetric random-walk MH, Gaussian coordinate Gibbs, bounded slice sampling, ACF and initial-positive-pair ESS | Beta–binomial conjugacy, Gaussian reverse-KL mean-field solution, whitening a correlated target | NumPy precision solves, Cholesky and random draws. SciPy PDFs and quantiles serve as references |
+| 09 · Supervised learning | Fold-fitted standardization, logistic objective/gradient and descent, kNN voting, CART-style tree, residual-stump boosting, notebook Adaline updates | Ridge through an augmented design, class-conditional Gaussian NB | NumPy least squares and SciPy sigmoid/log-sum-exp. sklearn Ridge, random forest, SVM and perceptron are external estimators |
+| 10 · Unsupervised learning | K-means++ seeding and Lloyd restarts, scalar mixture EM | Centered PCA model and reconstruction, within-dataset initialization study | NumPy SVD. sklearn PCA, DBSCAN, Isolation Forest and supervised LDA are references. Assignment matches synthetic labels after fitting |
+| 11 · Kernels and GPs | RBF kernel, expected improvement, finite-grid Bayesian optimization loop in the notebook | Dual kernel ridge, GP posterior and log marginal likelihood | Dense Cholesky, triangular solves, normal CDF/PDF. SciPy optimizes a length scale. sklearn GP and kernel ridge provide independent checks |
+| 12 · Time series | Spectrum normalization, trailing-window alignment, recursive AR prediction, Kalman prediction and Joseph covariance update | Lag regression with intercept, linear Gaussian state-space model | NumPy FFT, convolution, least squares and innovation solves |
+| 13 · Decisions | Epsilon-greedy, UCB, Thompson sampling, Bellman value/policy iteration and tabular Q-learning | Finite discounted MDP and stationary Bernoulli arms | NumPy solves the fixed-policy equations and samples transitions and Beta variates |
+| 14 · Neural computation | Scalar graph operators, topological reverse accumulation, explicit four-block matrix backpropagation, full-batch descent | One-hidden-layer tanh network and stable mean binary cross-entropy | NumPy matrix arithmetic and SciPy sigmoid. All nine parameters of a tiny network also receive independent finite differences |
 
-## Integrated cases
+## Integrated investigations
 
-| Notebook | Connected methods | Concrete output |
+| Chapter | Question and implementation | Independent anchor or evaluation |
 |---|---|---|
-| 15 Tracking | Linear algebra + probability + Kalman estimation | Estimated trajectory, covariance, RMSE, mismatch experiment |
-| 16 Parameter estimation | RK4 + optimization + likelihood | Fitted decay rate, objective profile, residuals |
-| 17 Resource allocation | LP relaxation + integer dynamic programming | Feasible decisions, integrality gap, capacity frontier |
-| 18 Classifier investigation | Preprocessing + prediction + bootstrap + CV | Accuracy/probability scores, interaction hypothesis, calibration bins |
-| 19 Queue capacity | Event simulation + queue theory + replications | Waiting/capacity tradeoff and replication uncertainty |
-| 20 Bandit comparison | Bayesian updating + simulation + decisions | Regret trajectories and distributions across runs |
+| 15 · Tracking | Can the custom Kalman update improve on a raw sensor? Change velocity mid-path and vary process noise. | Known trajectory, RMSE and paired differences over independent complete sensor sequences |
+| 16 · Decay | Fit an initial amplitude and a rate. Compare observation schedules, grid resolution and an omitted sensor baseline. The package builds the residual, sensitivity, covariance and prediction intervals. SciPy supplies bounded least squares and scalar minimization. | Analytic trajectory, profiled amplitude, analytic discrete Euler rate, 10 future measurements, repeated local interval coverage and paired prediction errors |
+| 17 · Allocation | Compare package integer DP to a SciPy HiGHS LP relaxation as capacity changes. | Reconstruct feasible items and certify the fractional upper bound using a resource price |
+| 18 · Classifier evaluation | Select a representation by training-fold Brier loss and refit. Test the custom models and compare matched regularization with an external sklearn pipeline. | Training prevalence, raw logit, known probability oracle, conditional test bootstrap and independent whole-dataset replications |
+| 19 · Queue capacity | Simulate arrival and departure events, discard warmup and compare four service rates under a stated cost model. | Stationary M/M/1 mean, eight independent replication means per rate and a prespecified pairwise cost comparison |
+| 20 · Bandits | Compare three exploration rules at a fixed horizon. | Exact expected uniform-choice pseudo-regret, across-run spread and Monte Carlo uncertainty of the mean |
 
-## Boundaries of version 0.1.0
-
-This is broad introductory coverage with deeper worked methods, not an
-exhaustive implementation of every subfield. No general-purpose tensor engine,
-deep RL, GPU training, sparse PDE framework, general variational inference,
-causal discovery, or production deployment platform is included. The scope is
-explicit rather than represented by empty modules or placeholder notebooks.
+Follow a sequence in the learning guide or look up experimental budgets and units of replication. [Learning guide](LEARNING_GUIDE.md) · [Experiment guide](EXPERIMENTS.md)

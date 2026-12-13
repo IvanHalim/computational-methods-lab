@@ -1,7 +1,39 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "import_from_wheel_site_packages": true,
-  "all_modules_imported": 16,
-  "tracking_rmse": 0.606759052922313,
-  "minimal_dependencies_only": true
+  "installed_distributions": [
+    "computational-methods-lab",
+    "numpy",
+    "pip",
+    "scipy"
+  ],
+  "imported_modules": [
+    "cml._validation",
+    "cml.bayes",
+    "cml.calculus",
+    "cml.cli",
+    "cml.decisions",
+    "cml.discrete",
+    "cml.experiments",
+    "cml.inverse",
+    "cml.kernels",
+    "cml.linalg",
+    "cml.neural",
+    "cml.numerics",
+    "cml.optimization",
+    "cml.statistics",
+    "cml.stochastic",
+    "cml.studies",
+    "cml.supervised",
+    "cml.timeseries",
+    "cml.unsupervised"
+  ],
+  "jacobi_iterations": 1,
+  "noiseless_fit": [
+    1.2999999999999965,
+    0.8000000000000009,
+    0.20000000000000528
+  ],
+  "integer_optimum": 12.0,
+  "tracking_rmse": 0.606759052922313
 }

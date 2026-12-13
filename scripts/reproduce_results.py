@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import numpy as np
 from cml.experiments import EXPERIMENTS, jsonable
 
 
@@ -14,6 +15,8 @@ def main():
     results = {name: fn(seed=args.seed) for name, fn in EXPERIMENTS.items()}
     t, p, a = results["tracking"], results["parameter-estimation"], results["resource-allocation"]
     q, b = results["queue-capacity"], results["bandits"]
+    joint = p["joint"]
+    selection = results["classification"]["selection"]
     summary = {
         "seed": args.seed,
         "tracking": {"raw_rmse": t["raw_rmse"], "filtered_rmse": t["filtered_rmse"]},
@@ -27,10 +30,32 @@ def main():
             "selected": a["selected"],
         },
         "classification": results["classification"]["metrics"],
+        "joint_decay": {
+            "truth": joint["truth"],
+            "parameter_interval": joint["parameter_interval"],
+            "train_count": joint["train"].sum(),
+            "test_count": (~joint["train"]).sum(),
+            "designs": joint["designs"],
+            "grid_study": joint["grid_study"],
+            "scenarios": {
+                name: {
+                    k: case[k]
+                    for k in ("parameters", "train_rmse", "test_rmse", "test_mean_residual")
+                }
+                for name, case in joint["scenarios"].items()
+            },
+        },
+        "classifier_selection": {
+            k: selection[k] for k in ("selected", "cv_brier", "test_brier", "test_accuracy")
+        },
         "queue_capacity": {
             key: q[key] for key in ["service_rates", "mean_wait", "replication_se", "theory_wait"]
         },
         "bandits": {name: metrics["final_mean"] for name, metrics in b["results"].items()},
+        "bandit_mean_mcse": {
+            name: np.std(metrics["final_regret"], ddof=1) / np.sqrt(b["repeats"])
+            for name, metrics in b["results"].items()
+        },
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

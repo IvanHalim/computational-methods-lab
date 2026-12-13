@@ -3,6 +3,7 @@
 import numpy as np
 from scipy.special import expit
 from ._validation import xy, fitted, integer, positive
+from .numerics import binary_logit_loss_gradient
 
 
 class Value:
@@ -116,14 +117,23 @@ class Value:
 
 def mlp_loss_gradient(parameters, X, y):
     """Binary cross-entropy and analytic gradients for tanh hidden units."""
-    W1, b1, W2, b2 = parameters
+    X = np.asarray(X, dtype=float)
+    W1, b1, W2, b2 = (np.asarray(p, dtype=float) for p in parameters)
+    if (
+        X.ndim != 2
+        or W1.ndim != 2
+        or W1.shape[0] != X.shape[1]
+        or b1.shape != (W1.shape[1],)
+        or W2.shape != b1.shape
+        or b2.shape not in {(), (1,)}
+    ):
+        raise ValueError("expected X(n,d), W1(d,h), b1(h), W2(h), scalar or length-one b2")
     hidden = np.tanh(X @ W1 + b1)
     logits = hidden @ W2 + b2
-    loss = np.mean(np.logaddexp(0, logits) - y * logits)
-    dz = (expit(logits) - y) / len(y)
+    loss, dz = binary_logit_loss_gradient(logits, y)
     dW2, db2 = hidden.T @ dz, np.sum(dz)
     dh = dz[:, None] * W2[None] * (1 - hidden**2)
-    return float(loss), (X.T @ dh, dh.sum(axis=0), dW2, np.asarray(db2))
+    return float(loss), (X.T @ dh, dh.sum(axis=0), dW2, np.asarray(db2).reshape(b2.shape))
 
 
 class MLPClassifier:

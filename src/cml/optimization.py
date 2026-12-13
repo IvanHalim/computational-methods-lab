@@ -56,7 +56,9 @@ def minimize(
         g = array(grad(x), 1, "gradient")
         if g.shape != x.shape:
             raise ValueError("gradient must match x")
-        mapping = x - np.clip(x - g, lower, upper)
+        # Algebraically x - clip(x - g, lower, upper). This form preserves
+        # small interior gradients when x is too large to represent x - g.
+        mapping = np.clip(g, x - upper, x - lower)
         if np.linalg.norm(mapping, np.inf) <= tol:
             reason, converged = "stationarity tolerance", True
             break
@@ -86,7 +88,7 @@ def minimize(
         history.append(value)
     if not converged:
         g = array(grad(x), 1)
-        if np.linalg.norm(x - np.clip(x - g, lower, upper), np.inf) <= tol:
+        if np.linalg.norm(np.clip(g, x - upper, x - lower), np.inf) <= tol:
             reason, converged = "stationarity tolerance", True
     return OptimizeResult(x, value, np.array(history), converged, len(history) - 1, reason)
 

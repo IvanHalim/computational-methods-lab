@@ -1,0 +1,411 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "reading_mode": "local file",
+  "http_and_https_blocked": true,
+  "index_search": [
+    "16_case_parameter_estimation.html"
+  ],
+  "mobile_width": {
+    "viewport": 390,
+    "content": 390
+  },
+  "chapters": [
+    {
+      "title": "Build, inspect, experiment, verify \u00b7 Computational Methods Lab",
+      "formulas": 1,
+      "math_errors": 0,
+      "figures": 1,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "01_numerical_foundations.html",
+        "../notebooks/00_start_here.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "00_start_here.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Numerical foundations \u00b7 Computational Methods Lab",
+      "formulas": 20,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "00_start_here.html",
+        "02_linear_algebra.html",
+        "../notebooks/01_numerical_foundations.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "01_numerical_foundations.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Linear algebra and decompositions \u00b7 Computational Methods Lab",
+      "formulas": 45,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "01_numerical_foundations.html",
+        "03_calculus_and_dynamics.html",
+        "../notebooks/02_linear_algebra.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "02_linear_algebra.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Calculus, differential equations, and diffusion \u00b7 Computational Methods Lab",
+      "formulas": 15,
+      "math_errors": 0,
+      "figures": 4,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "02_linear_algebra.html",
+        "04_statistics.html",
+        "../notebooks/03_calculus_and_dynamics.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "03_calculus_and_dynamics.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Statistics, estimation, and resampling \u00b7 Computational Methods Lab",
+      "formulas": 6,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "03_calculus_and_dynamics.html",
+        "05_optimization.html",
+        "../notebooks/04_statistics.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "04_statistics.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Optimization and convergence \u00b7 Computational Methods Lab",
+      "formulas": 25,
+      "math_errors": 0,
+      "figures": 1,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "04_statistics.html",
+        "06_discrete_methods.html",
+        "../notebooks/05_optimization.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "05_optimization.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Graphs, dynamic programming, and combinatorial search \u00b7 Computational Methods Lab",
+      "formulas": 6,
+      "math_errors": 0,
+      "figures": 1,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "05_optimization.html",
+        "07_stochastic_simulation.html",
+        "../notebooks/06_discrete_methods.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "06_discrete_methods.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Monte Carlo and stochastic simulation \u00b7 Computational Methods Lab",
+      "formulas": 21,
+      "math_errors": 0,
+      "figures": 3,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "06_discrete_methods.html",
+        "08_bayesian_inference.html",
+        "../notebooks/07_stochastic_simulation.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "07_stochastic_simulation.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Bayesian inference and sampling \u00b7 Computational Methods Lab",
+      "formulas": 21,
+      "math_errors": 0,
+      "figures": 4,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "07_stochastic_simulation.html",
+        "09_supervised_learning.html",
+        "../notebooks/08_bayesian_inference.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "08_bayesian_inference.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Supervised learning and fair evaluation \u00b7 Computational Methods Lab",
+      "formulas": 10,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "08_bayesian_inference.html",
+        "10_unsupervised_learning.html",
+        "../notebooks/09_supervised_learning.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "09_supervised_learning.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Representation, clustering, and density \u00b7 Computational Methods Lab",
+      "formulas": 4,
+      "math_errors": 0,
+      "figures": 6,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "09_supervised_learning.html",
+        "11_kernels_and_gaussian_processes.html",
+        "../notebooks/10_unsupervised_learning.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "10_unsupervised_learning.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Kernels, uncertainty, and Bayesian optimization \u00b7 Computational Methods Lab",
+      "formulas": 23,
+      "math_errors": 0,
+      "figures": 3,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "10_unsupervised_learning.html",
+        "12_time_series_and_signals.html",
+        "../notebooks/11_kernels_and_gaussian_processes.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "11_kernels_and_gaussian_processes.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Signals, forecasting, and filtering \u00b7 Computational Methods Lab",
+      "formulas": 5,
+      "math_errors": 0,
+      "figures": 3,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "11_kernels_and_gaussian_processes.html",
+        "13_decision_making.html",
+        "../notebooks/12_time_series_and_signals.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "12_time_series_and_signals.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Bandits, planning, and reinforcement learning \u00b7 Computational Methods Lab",
+      "formulas": 5,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "12_time_series_and_signals.html",
+        "14_neural_computation.html",
+        "../notebooks/13_decision_making.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "13_decision_making.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Automatic differentiation and neural computation \u00b7 Computational Methods Lab",
+      "formulas": 36,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "13_decision_making.html",
+        "15_case_tracking.html",
+        "../notebooks/14_neural_computation.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "14_neural_computation.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Case study: tracking from noisy measurements \u00b7 Computational Methods Lab",
+      "formulas": 2,
+      "math_errors": 0,
+      "figures": 2,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "14_neural_computation.html",
+        "16_case_parameter_estimation.html",
+        "../notebooks/15_case_tracking.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "15_case_tracking.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Case study: identify a decay law from noisy measurements \u00b7 Computational Methods Lab",
+      "formulas": 32,
+      "math_errors": 0,
+      "figures": 5,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "15_case_tracking.html",
+        "17_case_resource_allocation.html",
+        "../notebooks/16_case_parameter_estimation.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "16_case_parameter_estimation.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Case study: allocate a limited resource \u00b7 Computational Methods Lab",
+      "formulas": 7,
+      "math_errors": 0,
+      "figures": 1,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "16_case_parameter_estimation.html",
+        "18_case_classifier_evaluation.html",
+        "../notebooks/17_case_resource_allocation.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "17_case_resource_allocation.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Case study: investigate an unreliable classifier \u00b7 Computational Methods Lab",
+      "formulas": 4,
+      "math_errors": 0,
+      "figures": 3,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "17_case_resource_allocation.html",
+        "19_case_queue_capacity.html",
+        "../notebooks/18_case_classifier_evaluation.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "18_case_classifier_evaluation.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Case study: service capacity under uncertainty \u00b7 Computational Methods Lab",
+      "formulas": 3,
+      "math_errors": 0,
+      "figures": 1,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "18_case_classifier_evaluation.html",
+        "20_case_bandit_decisions.html",
+        "../notebooks/19_case_queue_capacity.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "19_case_queue_capacity.html",
+      "failed_resources": []
+    },
+    {
+      "title": "Case study: learning which action to choose \u00b7 Computational Methods Lab",
+      "formulas": 2,
+      "math_errors": 0,
+      "figures": 3,
+      "broken_figures": 0,
+      "broken_fragments": 0,
+      "links": [
+        "index.html",
+        "19_case_queue_capacity.html",
+        "../notebooks/20_case_bandit_decisions.ipynb"
+      ],
+      "local_scripts": [
+        "assets/mathjax/tex-svg-full.js"
+      ],
+      "page": "20_case_bandit_decisions.html",
+      "failed_resources": []
+    }
+  ]
+}

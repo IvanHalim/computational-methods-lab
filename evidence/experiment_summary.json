@@ -42,6 +42,152 @@
       ]
     }
   },
+  "joint_decay": {
+    "truth": [
+      1.4,
+      0.65
+    ],
+    "parameter_interval": [
+      [
+        1.3379330041255297,
+        1.439753428173868
+      ],
+      [
+        0.6098531341648004,
+        0.6851131049219239
+      ]
+    ],
+    "train_count": 21,
+    "test_count": 10,
+    "designs": {
+      "early": {
+        "singular_values": [
+          150.81786359666765,
+          5.902391335493749
+        ],
+        "condition": 25.55199325563719
+      },
+      "spread": {
+        "singular_values": [
+          80.64783712254162,
+          30.747332512858737
+        ],
+        "condition": 2.6229214221693593
+      },
+      "late": {
+        "singular_values": [
+          34.66392743536689,
+          0.18373347006863855
+        ],
+        "condition": 188.66419614465045
+      }
+    },
+    "grid_study": [
+      {
+        "method": "euler",
+        "substeps": 1,
+        "step": 0.2,
+        "rhs_calls_per_forward": 20,
+        "max_forward_error": 0.03537720081812834,
+        "rate_shift_from_exact_fit": -0.04017086752179433
+      },
+      {
+        "method": "euler",
+        "substeps": 2,
+        "step": 0.1,
+        "rhs_calls_per_forward": 40,
+        "max_forward_error": 0.017182125094940826,
+        "rate_shift_from_exact_fit": -0.02051652651780289
+      },
+      {
+        "method": "euler",
+        "substeps": 4,
+        "step": 0.05,
+        "rhs_calls_per_forward": 80,
+        "max_forward_error": 0.008475049614935892,
+        "rate_shift_from_exact_fit": -0.010368661359445919
+      },
+      {
+        "method": "euler",
+        "substeps": 8,
+        "step": 0.025,
+        "rhs_calls_per_forward": 160,
+        "max_forward_error": 0.004209221798612994,
+        "rate_shift_from_exact_fit": -0.00521226579707168
+      },
+      {
+        "method": "rk4",
+        "substeps": 1,
+        "step": 0.2,
+        "rhs_calls_per_forward": 80,
+        "max_forward_error": 1.365238917805378e-06,
+        "rate_shift_from_exact_fit": 1.6905316557735972e-06
+      },
+      {
+        "method": "rk4",
+        "substeps": 2,
+        "step": 0.1,
+        "rhs_calls_per_forward": 160,
+        "max_forward_error": 8.081830710215954e-08,
+        "rate_shift_from_exact_fit": 1.0009446804737365e-07
+      },
+      {
+        "method": "rk4",
+        "substeps": 4,
+        "step": 0.05,
+        "rhs_calls_per_forward": 320,
+        "max_forward_error": 4.916023976786477e-09,
+        "rate_shift_from_exact_fit": 6.08901318255306e-09
+      },
+      {
+        "method": "rk4",
+        "substeps": 8,
+        "step": 0.025,
+        "rhs_calls_per_forward": 640,
+        "max_forward_error": 3.0311630982993165e-10,
+        "rate_shift_from_exact_fit": 3.74918873724539e-10
+      }
+    ],
+    "scenarios": {
+      "clean": {
+        "parameters": [
+          1.3888432161496989,
+          0.6474831195433621
+        ],
+        "train_rmse": 0.032906843907036576,
+        "test_rmse": 0.03489991195417854,
+        "test_mean_residual": 0.01372290418222435
+      },
+      "unmodeled_offset": {
+        "parameters": [
+          1.5108599797988278,
+          0.47605280398722544
+        ],
+        "train_rmse": 0.048250779804356006,
+        "test_rmse": 0.11858131936703091,
+        "test_mean_residual": 0.1101111273774528
+      },
+      "modeled_offset": {
+        "parameters": [
+          1.3765399906606324,
+          0.6719589640071486,
+          0.1993451762235322
+        ],
+        "train_rmse": 0.032602967143132114,
+        "test_rmse": 0.03121133632435525,
+        "test_mean_residual": 0.0009788145604374466
+      }
+    }
+  },
+  "classifier_selection": {
+    "selected": "interaction",
+    "cv_brier": {
+      "raw": 0.25728831167921906,
+      "interaction": 0.15723181949200918
+    },
+    "test_brier": 0.1604520541891554,
+    "test_accuracy": 0.755
+  },
   "queue_capacity": {
     "service_rates": [
       1.0,
@@ -72,5 +218,10 @@
     "epsilon": 36.50999999999996,
     "ucb": 46.58749999999996,
     "thompson": 12.750000000000002
+  },
+  "bandit_mean_mcse": {
+    "epsilon": 3.854381648816944,
+    "ucb": 1.6640465699138656,
+    "thompson": 1.1905162524587478
   }
 }

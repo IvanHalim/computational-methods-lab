@@ -4,12 +4,13 @@
 
 Most notebooks generate their own data from explicit probability distributions,
 analytic functions, finite transition matrices, or small resource tables.
-Each notebook initializes a local generator with seed 42; functions also accept
-explicit seeds. These synthetic examples are designed to expose mechanisms and
+Each notebook initializes a local generator. The study runner defaults to seed 42 and uses independently spawned streams across replications. The fixed examples specify their seeds in the lesson. These synthetic examples are designed to expose mechanisms and
 provide known answers. They are not measurements of real people or organizations.
 
 The six package experiments are entirely synthetic and require only NumPy/SciPy.
 They perform no network access and do not collect user data.
+
+The decay flagship generates known exponential signals at 31 scheduled times and independent Gaussian sensor noise. Both sensor variants share the same noise within a replication. The classifier flagship generates four normal covariates and Bernoulli labels with log-odds three times the product of the first two covariates. Each new dataset has its own fitting, selection and evaluation split. Clustering component labels are retained exclusively for scoring.
 
 ## Iris data
 

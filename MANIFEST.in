@@ -1,8 +1,10 @@
-include README.md LICENSE THIRD_PARTY_NOTICES.md CONTRIBUTING.md requirements-tested.txt VALIDATION_REPORT.md
+include README.md LICENSE THIRD_PARTY_NOTICES.md CONTRIBUTING.md requirements-tested.txt VALIDATION_REPORT.md IMPROVEMENT_REPORT.md
+include .github/workflows/validate.yml .gitattributes .gitignore
 recursive-include docs *.md *.json
 recursive-include notebooks *.ipynb
 recursive-include scripts *.py
 recursive-include tests *.py
-recursive-include book *
+prune book/assets
+include book/*.html book/assets/*LICENSE book/assets/mathjax/LICENSE book/assets/mathjax/tex-svg-full.js book/assets/mathjax/a11y/assistive-mml.js
 recursive-include evidence *.json *.txt *.xml
 global-exclude __pycache__ *.py[cod]

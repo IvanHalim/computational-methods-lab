@@ -65,7 +65,7 @@
   ],
   [
     "16_case_parameter_estimation.ipynb",
-    "Case study: infer a physical parameter"
+    "Case study: identify a decay law from noisy measurements"
   ],
   [
     "17_case_resource_allocation.ipynb",

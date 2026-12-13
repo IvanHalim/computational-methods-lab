@@ -1,7 +1,8 @@
 {
   "pages": 22,
   "expected_pages": 22,
-  "broken_links": [],
-  "remote_assets": [],
-  "browser_rendering_tested": false
+  "embedded_figures": 53,
+  "navigation_and_fragments_checked": true,
+  "executed_notebook_digests_checked": true,
+  "issues": []
 }
